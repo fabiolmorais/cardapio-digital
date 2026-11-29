@@ -15,10 +15,10 @@
 	<description>API do cardápio digital e atendimento por mesa</description>
 	<properties>
 		<java.version>25</java.version>
-		<springdoc.version>3.2.0</springdoc.version>
+		<springdoc.version>3.2.1</springdoc.version>
 		<archunit.version>1.5.1</archunit.version>
-		<sentry.version>8.65.0</sentry.version>
-		<awssdk.version>2.59.4</awssdk.version>
+		<sentry.version>8.66.0</sentry.version>
+		<awssdk.version>2.59.10</awssdk.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -89,7 +89,7 @@
 		<dependency>
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>
-			<version>3.0.5</version>
+			<version>3.0.6</version>
 		</dependency>
 		<!-- Fotos: API S3, que o Cloudflare R2 fala (e o S3Mock dos testes também). -->
 		<dependency>
