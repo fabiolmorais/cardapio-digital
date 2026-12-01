@@ -146,7 +146,8 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 
 - Usamos a **API oficial do WhatsApp (Cloud API da Meta)**, direto, sem intermediário. Ferramentas que conectam o WhatsApp do restaurante como o WhatsApp Web, sem a API, ficam de fora: vão contra as regras da Meta e o número pode ser bloqueado.
 - **Cada restaurante usa o próprio número.** O OhChefe se cadastra como **provedor de tecnologia** da Meta, e o restaurante conecta o número dele uma vez, pela tela de cadastro da Meta dentro da gestão do delivery.
-  - Antes da etapa D1, confirmar se o restaurante pode continuar usando o mesmo número no app WhatsApp Business.
+  - O número continua no **app WhatsApp Business** do celular do restaurante, ao mesmo tempo que na API (a "coexistência" da Meta, lançada em 2025). É por ele que os atendentes conversam com os clientes.
+  - Antes da etapa D1, confirmar como a coexistência funciona hoje: as limitações, se as mensagens enviadas pelo app continuam sem cobrança e se a API recebe uma cópia delas. Sem a coexistência, o restaurante precisaria de um número só para o delivery.
 - **Por que o número do restaurante, e não um número único do OhChefe.** Pelo que encontramos em 30/11/2026, nos preços da Meta desde 01/10/2026:
   - a mensagem que o cliente manda é grátis;
   - as **respostas livres dentro da janela de 24 horas** têm **1.000 grátis por mês, por número**, renovadas todo mês, e depois custam a tarifa de utilidade (cerca de R$ 0,035 no Brasil);
@@ -156,6 +157,18 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 
   Essas regras vêm de fontes de terceiros e mudaram duas vezes desde 2025. São conferidas na página da Meta antes da etapa D1.
 - **Dentro da janela, só mensagens livres.** Fora dela, o modelo pago, só quando não há outro jeito.
+- **Resposta automática, e não um chatbot.** O OhChefe não conversa nem tenta entender a mensagem do cliente. Ele só manda o link do cardápio, com estas regras:
+  - a **primeira mensagem do cliente**, de qualquer conteúdo ("oi", "tem pizza?", "Quero ver o cardápio"), recebe uma resposta só, com o link do cardápio e um convite para escrever ali se preferir falar com a equipe;
+  - **não responde de novo** enquanto o link enviado valer (12 horas). O cliente que manda dez mensagens recebe o link uma vez;
+  - **fica quieto se um atendente já respondeu** naquela conversa nas últimas 12 horas, para não atropelar a conversa. Para isso, usa a cópia das mensagens enviadas pelo app que a API recebe na coexistência;
+  - **fora do horário do delivery**, a resposta diz quando abre e manda o link do cardápio para ver;
+  - **o restaurante pode desligar** a resposta automática e editar o texto dela, sem tirar o link.
+
+  Os avisos do pedido (aceito, pronto, saiu, entregue, recusado) são outra coisa: mensagens ligadas ao pedido, e não respostas.
+- **Sem caixa de conversa no painel do OhChefe.** O atendente conversa pelo app WhatsApp Business de sempre.
+  - Pelo que encontramos, as mensagens enviadas pelo app na coexistência não são cobradas. As enviadas pela API contam nas 1.000 grátis e depois custam a tarifa de utilidade.
+  - Uma conversa de dúvida pode ter dez mensagens ou mais. Pela API, ela gastaria a cota que sustenta os avisos dos pedidos.
+  - Uma caixa de conversa própria só volta à mesa se a coexistência não servir.
 - **Mensagens enviadas:**
   - a resposta com o link do cardápio;
   - pedido aceito, com o tempo estimado;
