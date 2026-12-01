@@ -1,6 +1,6 @@
 # 0016 — Delivery, retirada e rastreio do entregador
 
-**Status:** aceita (30/11/2026). Implementação antes da publicação e do piloto, nas etapas D1 a D6 do roadmap (RF46 a RF51). A cobrança está no ADR 0017.
+**Status:** aceita (30/11/2026); revista no mesmo dia nas seções 3 e 11 (o cliente escreve primeiro no WhatsApp do próprio restaurante, depois da mudança de preços da Meta de 01/10/2026). Implementação antes da publicação e do piloto, nas etapas D1 a D6 do roadmap (RF46 a RF51). A cobrança está no ADR 0017.
 
 ## Contexto
 
@@ -55,8 +55,13 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 
 ### 3. O cliente se identifica pelo telefone
 
-- Na primeira vez, o cliente informa o celular e recebe um **código pelo WhatsApp**. O código vale por 10 minutos, com limite de tentativas por telefone e por IP.
-- Confirmado o código, o celular dele ganha uma sessão longa (90 dias), num cookie `HttpOnly`.
+- **O caminho principal começa no WhatsApp do restaurante.** O restaurante divulga um link (na bio do Instagram, no Google, no adesivo da embalagem) que abre o WhatsApp dele com uma mensagem pronta, como "Quero ver o cardápio". O cliente envia, e respondemos com o link do cardápio de delivery.
+  - O link de resposta carrega um token de uso único ligado ao telefone que escreveu. Ao abrir, o celular do cliente já está **identificado, sem código**: quem recebeu a mensagem naquele WhatsApp é o dono do número.
+  - A mensagem do cliente não é cobrada e abre a **janela de 24 horas** em que os avisos do pedido saem como mensagens livres (seção 11).
+- **Quem abre o link do cardápio direto**, sem ter escrito, informa o celular e confirma de um destes dois jeitos:
+  - toca em "Confirmar pelo WhatsApp", que abre a conversa com "Confirmar meu pedido · código 4821" pronto. O cliente envia, sem custo para nós, e a janela de 24 horas abre;
+  - se o WhatsApp estiver em outro aparelho, pede um **código** enviado por nós, que é uma mensagem paga. O código vale por 10 minutos, com limite de tentativas por telefone e por IP.
+- Identificado, o celular ganha uma sessão longa (90 dias), num cookie `HttpOnly`, e não confirma de novo.
 - O cliente (`customer`) é **do restaurante**, separado por `establishment_id` como todo dado. O mesmo telefone em dois restaurantes são dois clientes, e um restaurante nunca vê o outro.
 - Os endereços ficam salvos (`customer_address`) para os próximos pedidos.
 - Dados pessoais:
@@ -139,18 +144,33 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 
 ### 11. Os avisos pelo WhatsApp
 
-- Usamos a **API oficial do WhatsApp (Cloud API da Meta)**, direto, sem intermediário, com um **número único do OhChefe**. As mensagens falam em nome do restaurante: "Sakura Sushi: seu pedido saiu para entrega".
-- Mensagens enviadas:
-  - o código de confirmação;
-  - pedido aceito;
+- Usamos a **API oficial do WhatsApp (Cloud API da Meta)**, direto, sem intermediário. Ferramentas que conectam o WhatsApp do restaurante como o WhatsApp Web, sem a API, ficam de fora: vão contra as regras da Meta e o número pode ser bloqueado.
+- **Cada restaurante usa o próprio número.** O OhChefe se cadastra como **provedor de tecnologia** da Meta, e o restaurante conecta o número dele uma vez, pela tela de cadastro da Meta dentro da gestão do delivery.
+  - Antes da etapa D1, confirmar se o restaurante pode continuar usando o mesmo número no app WhatsApp Business.
+- **Por que o número do restaurante, e não um número único do OhChefe.** Pelo que encontramos em 30/11/2026, nos preços da Meta desde 01/10/2026:
+  - a mensagem que o cliente manda é grátis;
+  - as **respostas livres dentro da janela de 24 horas** têm **1.000 grátis por mês, por número**, renovadas todo mês, e depois custam a tarifa de utilidade (cerca de R$ 0,035 no Brasil);
+  - os modelos de mensagem (utilidade ou autenticação), que são a única forma de escrever fora da janela, custam cerca de R$ 0,035 cada, e passaram a ser cobrados também dentro da janela.
+
+  Com um número único, todos os restaurantes dividiriam as mesmas 1.000. Com o número de cada um, cada restaurante tem as suas: cerca de 250 pedidos por mês sem custo de WhatsApp, com umas 4 mensagens por pedido.
+
+  Essas regras vêm de fontes de terceiros e mudaram duas vezes desde 2025. São conferidas na página da Meta antes da etapa D1.
+- **Dentro da janela, só mensagens livres.** Fora dela, o modelo pago, só quando não há outro jeito.
+- **Mensagens enviadas:**
+  - a resposta com o link do cardápio;
+  - pedido aceito, com o tempo estimado;
   - pronto para retirada;
   - saiu para entrega, com o link da página;
   - entregue;
   - recusado ou cancelado.
 
-  O resto aparece na página do pedido, que não custa nada.
-- O preço era de cerca de R$ 0,035 por mensagem de utilidade ou de autenticação no Brasil em 30/11/2026, a conferir na tabela da Meta.
-- A conta Business verificada exige o **CNPJ**. Até lá, o desenvolvimento usa o número de teste da Meta.
+  O resto aparece na página do pedido e nos avisos do navegador (web push, que já usamos), que não custam nada.
+- **Se a janela fechar antes do fim do pedido**, o que é raro num delivery, só o "saiu para entrega" e o "recusado ou cancelado" saem como modelo pago. Os outros ficam na página.
+- **Bloqueios:**
+  - ser provedor de tecnologia e ter a conta Business verificada exigem o **CNPJ**;
+  - os modelos de mensagem precisam da aprovação da Meta.
+
+  Até lá, o desenvolvimento usa o número de teste da Meta.
 - O envio fica atrás de uma **porta** (`MessagingPort`). No ambiente local, as mensagens vão para o log, sem o telefone, como os e-mails de hoje.
 
 ### 12. Pagamento
@@ -176,11 +196,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 
 ## Consequências
 
-- **Custo-alvo:** abaixo de **R$ 0,25 por entrega** e de R$ 0,15 por retirada. Pela pesquisa de 30/11/2026, a entrega custa:
+- **Custo-alvo:** abaixo de **R$ 0,15 por pedido**, para a tarifa de R$ 0,49 do ADR 0017 ter margem. Pela pesquisa de 30/11/2026, a entrega custa:
 
   | Item | Custo por entrega |
   | --- | --- |
-  | WhatsApp | ~R$ 0,14 |
+  | WhatsApp, quando o cliente escreveu primeiro e o número ainda tem cota | ~R$ 0 |
+  | WhatsApp, quando o cliente entrou direto ou a cota acabou | ~R$ 0,07 a 0,14 |
   | Endereço e distância pela rota | ~R$ 0,01 a 0,02 |
   | Rota | ~R$ 0,01 a 0,05 |
   | Mapa | ~R$ 0 |
@@ -193,7 +214,8 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - **A LGPD fica mais pesada.**
   - A política de privacidade e os termos de uso, adiados até o CNPJ, passam a ser obrigatórios antes de o delivery ir ao ar.
   - Os textos precisam falar do telefone, do endereço e da localização do entregador.
-- **O CNPJ bloqueia o WhatsApp de verdade.** O delivery pode ser desenvolvido e testado localmente, mas só vai ao ar depois da verificação da conta Business.
+- **O CNPJ bloqueia o WhatsApp de verdade.** O delivery pode ser desenvolvido e testado localmente, mas só vai ao ar depois da verificação da conta Business e do cadastro como provedor de tecnologia.
+- **Conectar o número é um passo novo para o restaurante.** A configuração do delivery precisa guiar esse passo, e o suporte precisa saber ajudar.
 - **A especificação deixa de dizer "nada exige app nativo".** Passa a dizer que só o entregador tem um app Android opcional.
 - **O que fica para depois:**
   - integração com iFood e outros aplicativos;
