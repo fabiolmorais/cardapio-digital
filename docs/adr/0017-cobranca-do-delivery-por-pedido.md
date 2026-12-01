@@ -1,6 +1,6 @@
 # 0017 — Cobrança do delivery por pedido
 
-**Status:** aceita (30/11/2026); revista no mesmo dia, depois da comparação com o Anota AI, a Goomer e o iFood: a tarifa passou de R$ 1,49 por entrega e R$ 0,75 por retirada para R$ 0,49 por pedido, e o mínimo de R$ 49 para R$ 29,90. Vale junto com o ADR 0016 (RF50).
+**Status:** aceita (30/11/2026); revista no mesmo dia, depois da comparação com o Anota AI, a Goomer e o iFood: a tarifa passou de R$ 1,49 por entrega e R$ 0,75 por retirada para R$ 0,49 por pedido, e o mínimo de R$ 49 para R$ 29,90. Entraram também o dia de fechamento escolhido pelo restaurante, o vencimento, o atraso e a cobrança no cartão de crédito. Vale junto com o ADR 0016 (RF50).
 
 ## Contexto
 
@@ -33,16 +33,30 @@ A primeira versão deste ADR cobrava R$ 1,49 por entrega. Com isso, o OhChefe fi
    - **Sem teto e sem desconto por volume.** A taxa fica acima do custo de cada pedido, e o volume alto nunca dá prejuízo.
 3. **Qual pedido conta:** o pedido **aceito pelo restaurante**, mesmo que seja cancelado depois, porque o custo dos avisos e do endereço já aconteceu. Pedido recusado ou nunca aceito não conta.
 4. **O mínimo mensal:**
-   - **R$ 29,90** para quem tem plano de salão (cerca de 61 pedidos), só nos meses em que o delivery esteve ligado em algum momento. Quem nunca liga o delivery não paga nada a mais.
+   - **R$ 29,90** para quem tem plano de salão (cerca de 61 pedidos), só nos períodos em que o delivery esteve ligado em algum momento. Quem nunca liga o delivery não paga nada a mais.
    - **R$ 119,90** no plano **Delivery** (sem salão), igual ao Essencial: ninguém paga menos que o plano de entrada. O plano Delivery tem os relatórios básicos, como o Pro.
-5. **O mês é o mês civil no fuso do restaurante.** O delivery é cobrado mês a mês, mesmo para quem paga o plano de salão no anual.
+5. **O restaurante escolhe o dia em que a fatura fecha**, de 1 a 28, para caber em todos os meses. O padrão é o dia 1.
+   - O período da fatura vai de um fechamento ao seguinte, no fuso do restaurante. O mínimo vale por período.
+   - O delivery é cobrado por período, mesmo para quem paga o plano de salão no anual.
+   - Mudar o dia vale a partir do próximo fechamento. O período da troca fica mais curto ou mais longo, e o mínimo é proporcional aos dias.
 6. **No teste grátis, o delivery não é cobrado.**
 7. **Os valores ficam numa tabela de tarifas com vigência** (`delivery_tariff`), e não no código: o preço por pedido, o mínimo com plano de salão e o mínimo do plano Delivery. Mudar o preço depois do piloto é uma linha nova com a data de início. O pedido é cobrado pela tarifa vigente no dia em que foi aceito.
 8. **Como recebemos:**
-   - Os pedidos acumulam durante o mês, e no dia 1 o valor do mês anterior vira uma cobrança.
-   - A tela **Assinatura** mostra ao dono os pedidos do mês até agora e a cobrança estimada.
-   - **Até a Efí, a cobrança é manual**, como a ativação da assinatura: um script (`docs/operacao/cobrar-delivery.sql`) calcula, para cada restaurante, os pedidos do mês, o valor e o mínimo, e tem um teste que roda o arquivo a cada build.
-   - **Com a Efí, a cobrança é recorrente.** O plano tem valor fixo, mas o delivery varia todo mês, então o caminho previsto é o **Pix Automático com valor variável**: o dono autoriza uma vez, com um valor máximo, e cada mês é debitado sozinho. Uma cobrança acima do máximo não é debitada; o dono recebe um Pix avulso e o aviso para subir o máximo. Os detalhes, inclusive se a Efí oferece o valor variável, entram no ADR da integração com a Efí.
+   - Os pedidos acumulam durante o período. No dia do fechamento, o valor do período vira uma **fatura**.
+   - A tela **Assinatura** mostra ao dono os pedidos do período até agora, a cobrança estimada, o dia do fechamento e as faturas anteriores.
+   - **Até a Efí, a cobrança é manual**, como a ativação da assinatura: um script (`docs/operacao/cobrar-delivery.sql`) calcula, para cada restaurante com fatura fechada, os pedidos do período, o valor e o mínimo, e tem um teste que roda o arquivo a cada build. O pagamento é combinado por fora (Pix ou transferência) e marcado como recebido.
+   - **Com a Efí, a cobrança é recorrente**, e o dono escolhe uma de duas formas:
+     - **Cartão de crédito:** o dono cadastra o cartão uma vez (a Efí guarda o cartão, e nós só um identificador dele). No fechamento, a fatura é cobrada direto no cartão, no valor do período.
+     - **Pix Automático com valor variável:** o dono autoriza uma vez, com um valor máximo, e cada fatura é debitada sozinha. Uma fatura acima do máximo não é debitada; o dono recebe um Pix avulso e o aviso para subir o máximo.
+
+     Os detalhes, inclusive se a Efí oferece o valor variável no Pix Automático e a cobrança de valor variável no cartão guardado, entram no ADR da integração com a Efí.
+9. **Vencimento e atraso:**
+   - A fatura vence **5 dias úteis depois do fechamento**, contando os feriados nacionais.
+   - No cartão e no Pix Automático, a cobrança é tentada no fechamento. Se o cartão for recusado ou o débito não sair, o dono é avisado e pode pagar por Pix até o vencimento.
+   - **Venceu sem pagamento: o link de delivery para de aceitar pedidos.** O cliente vê "o delivery está fechado agora", e os pedidos já aceitos seguem até o fim.
+   - **O salão continua funcionando.** O plano de salão tem as regras próprias da assinatura. Um atraso no delivery não pune o salão.
+   - No plano Delivery, que não tem salão, a regra é a mesma: para de aceitar pedidos.
+   - Pago a fatura, o delivery volta a aceitar pedidos na hora.
 
 ## Consequências
 
@@ -58,7 +72,7 @@ A primeira versão deste ADR cobrava R$ 1,49 por entrega. Com isso, o OhChefe fi
 
   Até uns 600 pedidos por mês, o OhChefe é mais barato que o Anota AI e a Goomer, e tem o rastreio. Acima disso, fica mais caro. Se isso pesar nas vendas, a tabela de tarifas permite criar um desconto por volume sem mudar o código.
 - **O discurso de venda:** "sem % das suas vendas: R$ 0,49 por pedido, com o motoboy no mapa".
-- **Ainda a decidir:** o que acontece com o delivery se a cobrança atrasar. A proposta é a mesma tolerância da assinatura: depois dela, o link de delivery para de aceitar pedidos, e o salão continua.
+- **O dono avisado antes:** a fatura fechada vai por e-mail e aparece no admin, com o vencimento. Faltando 2 dias úteis para vencer sem pagamento, sai um novo aviso, dizendo que o delivery para no vencimento.
 - **A especificação muda:**
   - a seção dos planos ganha a cobrança do delivery e o plano Delivery;
   - o "sem taxa por pedido" passa a falar só do salão;
