@@ -1,0 +1,7 @@
+# Perfil dos testes ponta a ponta (Playwright), no CI e na máquina. Fora isso, não liga.
+app:
+  security:
+    # BCrypt barato (2 ms por senha, e não 260 ms): cada teste cria conta, faz login e cadastra PINs.
+    # O hasher se recusa a subir com custo abaixo de 12 fora deste perfil (ou do test) ou com um banco
+    # que não seja local.
+    password-hash-cost: 4
