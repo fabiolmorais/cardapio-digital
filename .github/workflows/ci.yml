@@ -65,7 +65,7 @@ jobs:
   # backend) em vez de esperar o backend terminar. Nada vai para a main sem os dois verdes.
   #
   # Os testes se dividem em 2 jobs paralelos (--shard): cada um roda metade e repete a preparação.
-  e2e:
+  e2e-shard:
     name: e2e (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -179,6 +179,19 @@ jobs:
             frontend/test-results
             backend.log
           retention-days: 7
+
+  # O check "e2e" que a proteção da main exige: passa só se as duas metades passarem. Assim, a regra da
+  # main não muda quando o número de divisões muda.
+  e2e:
+    if: always()
+    needs: e2e-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confere as duas metades
+        run: |
+          echo "Resultado das metades: ${{ needs.e2e-shard.result }}"
+          test "${{ needs.e2e-shard.result }}" = "success"
 
   dependency-check:
     if: github.event_name == 'push'
