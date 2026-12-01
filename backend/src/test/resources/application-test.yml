@@ -19,6 +19,9 @@ app:
   security:
     jwt:
       secret: chave-so-para-testes-com-mais-de-32-bytes-0123456789
+    # BCrypt barato (2 ms por senha, e não 260 ms): os testes criam contas, fazem login e cadastram PINs
+    # o tempo todo. Abaixo de 12, o hasher só aceita o perfil test ou e2e com banco local.
+    password-hash-cost: 4
   # O resumo diário dos relatórios (ADR 0014) não roda sozinho nos testes: eles gravam dias passados
   # depois de a aplicação subir, e o ReportSummaryTest chama a tarefa quando precisa.
   reports:
