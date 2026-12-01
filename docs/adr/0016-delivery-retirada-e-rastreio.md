@@ -34,7 +34,7 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - Uma tabela `delivery_order`, uma linha por comanda de delivery ou de retirada, guarda:
   - o cliente;
   - o endereço **copiado** no pedido (texto e coordenadas);
-  - a distância em linha reta e a taxa de entrega;
+  - a distância pela rota e a taxa de entrega;
   - a forma de pagamento e o troco;
   - a situação e os horários de cada passo;
   - a viagem do motoboy.
@@ -65,10 +65,14 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - o cliente sem pedido há 24 meses é anonimizado;
   - os scripts de exportação e de anonimização da LGPD passam a cobrir o cliente, os endereços e as posições.
 
-### 4. Área e taxa por raio, em linha reta
+### 4. Área e taxa por faixas de distância pela rota
 
 - O restaurante define **faixas de distância** a partir do endereço dele (`delivery_fee_band`: até 2 km R$ 5, até 5 km R$ 8…). Fora da última faixa, não entrega.
-- A distância é **em linha reta**, calculada no nosso servidor, sem consulta paga. Calcular pela rota custaria uma consulta a cada carrinho aberto. O restaurante ajusta as faixas sabendo disso.
+- A distância é **pela rota**, de moto, do restaurante até o endereço. Em linha reta, um endereço do outro lado de um rio ou de uma avenida sem retorno parece perto e sai caro para o motoboy.
+- Para o custo não crescer a cada carrinho aberto, a distância é calculada **uma vez por endereço**, quando o cliente confirma o pino, e fica guardada no endereço (`customer_address.route_distance_m`). Os pedidos seguintes daquele endereço usam a distância guardada.
+- A distância é calculada de novo só quando o cliente muda o endereço ou o restaurante muda o próprio endereço. Nesse caso, as distâncias guardadas daquele restaurante são apagadas e recalculadas no próximo pedido de cada endereço.
+- O pedido copia a distância e a taxa no momento em que é enviado.
+- A consulta usa o mesmo serviço de rotas da previsão de chegada (`RoutingPort`, seção 7). Se os termos do serviço não permitirem guardar a distância, ela é calculada uma vez no fechamento de cada pedido, e não a cada carrinho aberto. Isso é conferido junto com os termos da geocodificação, antes da etapa D2.
 
 ### 5. O endereço: CEP, Google e o pino confirmado
 
@@ -177,7 +181,7 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   | Item | Custo por entrega |
   | --- | --- |
   | WhatsApp | ~R$ 0,14 |
-  | Endereço | ~R$ 0,01 |
+  | Endereço e distância pela rota | ~R$ 0,01 a 0,02 |
   | Rota | ~R$ 0,01 a 0,05 |
   | Mapa | ~R$ 0 |
 
