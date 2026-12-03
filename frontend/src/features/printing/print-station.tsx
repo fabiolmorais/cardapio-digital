@@ -61,6 +61,7 @@ const TEST_JOB: PrintJob = {
   orderNumber: 0,
   tableLabel: "00",
   sectorName: "Teste",
+  channel: "TABLE",
   items: [
     {
       id: "teste",

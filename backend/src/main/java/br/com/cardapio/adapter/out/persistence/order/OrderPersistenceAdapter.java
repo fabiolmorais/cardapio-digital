@@ -13,6 +13,7 @@ import br.com.cardapio.domain.customer.model.CustomerId;
 import br.com.cardapio.domain.floor.model.DiningTableId;
 import br.com.cardapio.domain.menu.model.ProductId;
 import br.com.cardapio.domain.order.model.CounterGuest;
+import br.com.cardapio.domain.order.model.TabChannel;
 import br.com.cardapio.domain.order.model.Order;
 import br.com.cardapio.domain.order.model.OrderId;
 import br.com.cardapio.domain.order.model.OrderItem;
@@ -221,7 +222,7 @@ class OrderPersistenceAdapter implements OrderPort {
             KitchenItemRow r = content.get(i);
             views.add(new KitchenItemView(found.get(i), r.orderNumber(), new DiningTableId(r.tableId()),
                     r.tableLabel(), r.sectorName(), r.counterName() == null ? null
-                            : new CounterGuest(r.counterName(), r.counterCard())));
+                            : new CounterGuest(r.counterName(), r.counterCard()), TabChannel.valueOf(r.channel())));
         }
         return new ResultPage<>(views, page.page(), page.size(), rows.getTotalElements());
     }

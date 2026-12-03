@@ -159,6 +159,7 @@ class PrintFlowTest {
         assertThat(jobs).hasStatusOk();
         assertThat(list(jobs, "$.content[*].orderId")).containsExactly(orderId);
         assertThat(json(jobs, "$.content[0].tableLabel")).isEqualTo("04");
+        assertThat(json(jobs, "$.content[0].channel")).isEqualTo("TABLE");
         assertThat(json(jobs, "$.content[0].sectorName")).isEqualTo("Salão");
         assertThat(json(jobs, "$.content[0].orderNumber")).isEqualTo("1");
         assertThat(list(jobs, "$.content[0].items[*].productName")).containsExactly("Guioza", "Sunomono");

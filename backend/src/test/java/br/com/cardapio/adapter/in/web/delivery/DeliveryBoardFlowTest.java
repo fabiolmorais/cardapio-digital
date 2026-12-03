@@ -220,6 +220,11 @@ class DeliveryBoardFlowTest {
         assertThat(json(queue, "$.totalElements")).isEqualTo("2");
         assertThat(json(queue, "$.content[0].tableLabel")).isEqualTo("Retirada");
         assertThat(json(queue, "$.content[0].counterName")).isEqualTo("João");
+        // A ficha diz "Retirada", não "Balcão": o canal vai junto, na fila e na comanda impressa.
+        assertThat(json(queue, "$.content[0].channel")).isEqualTo("PICKUP");
+        MvcTestResult print = send("GET", sakura.owner(), "/api/v1/print-jobs?kind=ORDER", null);
+        assertThat(json(print, "$.content[0].counterName")).isEqualTo("João");
+        assertThat(json(print, "$.content[0].channel")).isEqualTo("PICKUP");
         List<String> items = read(queue, "$.content[*].id");
 
         // O primeiro pronto não basta; com o último, o pedido fica pronto sozinho.

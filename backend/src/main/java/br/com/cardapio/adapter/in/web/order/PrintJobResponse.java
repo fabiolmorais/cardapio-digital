@@ -1,5 +1,6 @@
 package br.com.cardapio.adapter.in.web.order;
 
+import br.com.cardapio.domain.order.model.TabChannel;
 import br.com.cardapio.application.port.in.order.PrintJob;
 import br.com.cardapio.domain.order.model.TicketKind;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -20,8 +21,10 @@ record PrintJobResponse(
         @Schema(description = "Quando o pedido chegou; vazio se não há itens") Instant orderedAt,
         @Schema(requiredMode = REQUIRED, description = "Os itens desta via; vazio se outra estação já imprimiu")
         List<Line> items,
-        @Schema(description = "No balcão (ADR 0015): como a equipe chama o cliente") String counterName,
-        @Schema(description = "No balcão: o número do cartão, se houver") String counterCard
+        @Schema(description = "Fora da mesa (balcão, ADR 0015; retirada, ADR 0016): como a equipe chama o cliente") String counterName,
+        @Schema(description = "No balcão: o número do cartão, se houver") String counterCard,
+        @Schema(requiredMode = REQUIRED, description = "De onde é a comanda: a mesa, o balcão, a retirada ou o delivery")
+        TabChannel channel
 ) {
 
     @Schema(name = "PrintJobLine")
@@ -40,7 +43,8 @@ record PrintJobResponse(
     static PrintJobResponse from(PrintJob job) {
         return new PrintJobResponse(job.orderId().value(), job.kind(), job.orderNumber(), job.tableLabel(),
                 job.sectorName(), job.orderedAt(), job.items().stream().map(PrintJobResponse::line).toList(),
-                job.counter() == null ? null : job.counter().name(), job.counter() == null ? null : job.counter().card());
+                job.counter() == null ? null : job.counter().name(), job.counter() == null ? null : job.counter().card(),
+                job.channel());
     }
 
     static Line line(PrintJob.Line l) {
