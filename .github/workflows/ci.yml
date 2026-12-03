@@ -36,7 +36,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      # Cache do Maven com restore-keys: quando o pom.xml muda, recupera o anterior e baixa só o que
+      # mudou. O cache do setup-java (chave exata) baixava tudo de novo, em vários jobs ao mesmo tempo,
+      # e o Maven Central recusava com 429.
+      - name: Cache do Maven
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Build, testes (Testcontainers) e ArchUnit
         run: ./mvnw -B verify
 
@@ -125,7 +134,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      # Cache do Maven com restore-keys: quando o pom.xml muda, recupera o anterior e baixa só o que
+      # mudou. O cache do setup-java (chave exata) baixava tudo de novo, em vários jobs ao mesmo tempo,
+      # e o Maven Central recusava com 429.
+      - name: Cache do Maven
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+          key: maven-e2e-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-e2e-${{ runner.os }}-
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -213,7 +231,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      # Cache do Maven com restore-keys: quando o pom.xml muda, recupera o anterior e baixa só o que
+      # mudou. O cache do setup-java (chave exata) baixava tudo de novo, em vários jobs ao mesmo tempo,
+      # e o Maven Central recusava com 429.
+      - name: Cache do Maven
+        if: env.NVD_API_KEY != ''
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/org/owasp/dependency-check-data
+          key: maven-dc-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: maven-dc-${{ runner.os }}-
       - name: Cache da base de vulnerabilidades (NVD)
         if: env.NVD_API_KEY != ''
         uses: actions/cache@v6
