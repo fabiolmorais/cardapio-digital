@@ -15,12 +15,14 @@ import br.com.cardapio.application.port.out.menu.ProductPort;
 import br.com.cardapio.application.port.out.order.OrderPort;
 import br.com.cardapio.application.port.out.order.TabPort;
 import br.com.cardapio.application.port.out.plan.SubscriptionPort;
+import br.com.cardapio.application.port.out.realtime.EventPublisherPort;
 import br.com.cardapio.application.port.out.security.RandomTokenGenerator;
 import br.com.cardapio.application.service.order.OrderDraft;
 import br.com.cardapio.application.service.plan.PlanAllowances;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.customer.exception.CustomerNotIdentifiedException;
 import br.com.cardapio.domain.customer.model.Customer;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
 import br.com.cardapio.domain.delivery.exception.DeliveryClosedException;
 import br.com.cardapio.domain.delivery.exception.NotForDeliveryException;
 import br.com.cardapio.domain.delivery.exception.PaymentNotAcceptedException;
@@ -28,9 +30,11 @@ import br.com.cardapio.domain.delivery.model.DeliveryOrder;
 import br.com.cardapio.domain.delivery.model.DeliverySettings;
 import br.com.cardapio.domain.floor.model.DiningTableId;
 import br.com.cardapio.domain.floor.model.TableKind;
+import br.com.cardapio.domain.order.event.OrderChanged;
 import br.com.cardapio.domain.order.exception.TooManyOrdersException;
 import br.com.cardapio.domain.order.model.Order;
 import br.com.cardapio.domain.order.model.OrderItem;
+import br.com.cardapio.domain.order.model.OrderStatus;
 import br.com.cardapio.domain.order.model.Tab;
 import br.com.cardapio.domain.order.model.TabChannel;
 import br.com.cardapio.domain.shared.model.Money;
@@ -45,7 +49,8 @@ import java.util.List;
 /**
  * "Enviar pedido" na sacola do delivery (desenho "Delivery · Sacola"; ADR 0016, seção 2). Na D1.2, a
  * retirada pagando no balcão. O pedido vira uma comanda com um pedido, no lugar Retirada, e fica
- * recebido: só vai para a cozinha quando o restaurante aceita (D1.3).
+ * recebido: só vai para a cozinha quando o restaurante aceita, no painel Delivery (D1.3). Com o aceite
+ * automático ligado, vai direto, com o tempo de preparo padrão.
  */
 public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
 
@@ -66,6 +71,7 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
     private final TabPort tabs;
     private final OrderPort orders;
     private final RandomTokenGenerator tokens;
+    private final EventPublisherPort events;
     private final Clock clock;
 
     public PlaceDeliveryOrderService(StorefrontPort storefronts, DeliverySettingsPort settings,
@@ -73,7 +79,8 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
                                      CustomerSessionPort sessions, CustomerPort customers,
                                      DeliveryOrderPort deliveryOrders, DeliveryPlacesPort places,
                                      ProductPort products, ProductOptionsPort productOptions, TabPort tabs,
-                                     OrderPort orders, RandomTokenGenerator tokens, Clock clock) {
+                                     OrderPort orders, RandomTokenGenerator tokens, EventPublisherPort events,
+                                     Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.timeZones = timeZones;
@@ -87,6 +94,7 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
         this.tabs = tabs;
         this.orders = orders;
         this.tokens = tokens;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -128,15 +136,24 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
         Tab tab = Tab.openOffPremises(establishmentId, placeId, TabChannel.PICKUP, customer.name(), now);
         tabs.insertOffPremises(tab);
         Order order = Order.placeForCustomer(establishmentId, tab.id(), placeId, customer.id(),
-                orders.nextNumber(establishmentId, now), now);
+                orders.nextNumber(establishmentId, now), rules.autoAccept(), now);
         List<OrderItem> items = priced.items(order.id(), null, now);
         orders.insert(order, items);
 
         String token = tokens.generate();
         Money changeFor = command.changeForCents() == null ? null : Money.ofCents(command.changeForCents());
-        deliveryOrders.insert(DeliveryOrder.placePickup(establishmentId, tab.id(), order.id(), customer.id(), token,
-                command.payment(), changeFor, priced.total(), rules, now));
+        DeliveryOrder placed = DeliveryOrder.placePickup(establishmentId, tab.id(), order.id(), customer.id(), token,
+                command.payment(), changeFor, priced.total(), rules, now);
+        if (rules.autoAccept()) {
+            placed = placed.accept(rules.prepMinutes(), now);
+        }
+        deliveryOrders.insert(placed);
         customers.save(customer.seen(customer.name(), now));
+        // O painel Delivery toca e mostra o pedido; aceito sozinho, a cozinha também recebe.
+        events.publish(DeliveryOrderChanged.of(placed, now));
+        if (order.status() == OrderStatus.SENT) {
+            events.publish(new OrderChanged(establishmentId, placeId, order.id(), order.status(), now));
+        }
         return new PlacedDeliveryOrder(token, order.number());
     }
 }

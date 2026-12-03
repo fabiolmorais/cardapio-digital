@@ -232,6 +232,19 @@ final class OrderFakes implements ProductPort, OrderSettingsPort, TabPort, Order
     }
 
     @Override
+    public Map<OrderId, List<OrderItem>> findItemsOfOrders(EstablishmentId establishmentId,
+                                                         Collection<OrderId> orderIds) {
+        Map<OrderId, List<OrderItem>> found = new HashMap<>();
+        for (OrderId id : orderIds) {
+            List<OrderItem> of = itemsOf(id).stream().filter(i -> i.establishmentId().equals(establishmentId)).toList();
+            if (!of.isEmpty()) {
+                found.put(id, of);
+            }
+        }
+        return found;
+    }
+
+    @Override
     public Optional<Order> findOrder(EstablishmentId establishmentId, OrderId id) {
         return Optional.ofNullable(orders.get(id)).filter(o -> o.establishmentId().equals(establishmentId));
     }

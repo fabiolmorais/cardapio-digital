@@ -1,5 +1,6 @@
 package br.com.cardapio.application.service.order;
 
+import br.com.cardapio.support.NoDeliveryOrders;
 import br.com.cardapio.support.InMemoryProductOptions;
 import br.com.cardapio.application.port.in.order.KitchenItem;
 import br.com.cardapio.application.port.in.order.OrderItemStep;
@@ -105,7 +106,7 @@ class KitchenServicesTest {
     }
 
     private void advance(OrderItemId id, OrderItemStep step) {
-        new AdvanceOrderItemService(fakes, published::add, clock).advance(sakura, id, step, kenji);
+        new AdvanceOrderItemService(fakes, new NoDeliveryOrders(), published::add, clock).advance(sakura, id, step, kenji);
     }
 
     private OrderItem item(OrderItemId id) {
@@ -153,7 +154,7 @@ class KitchenServicesTest {
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.PREPARING);
         advance(id, OrderItemStep.READY);
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.READY);
-        new AdvanceOrderItemService(fakes, published::add, clock).advance(sakura, id, OrderItemStep.DELIVER, carlos);
+        new AdvanceOrderItemService(fakes, new NoDeliveryOrders(), published::add, clock).advance(sakura, id, OrderItemStep.DELIVER, carlos);
 
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.DELIVERED);
         assertThat(item(id).deliveredBy()).isEqualTo(carlos);
@@ -167,9 +168,9 @@ class KitchenServicesTest {
         OrderItemId id = place(line(guioza, 1)).items().getFirst().id();
         EstablishmentId other = EstablishmentId.newId();
 
-        assertThatThrownBy(() -> new AdvanceOrderItemService(fakes, published::add, clock)
+        assertThatThrownBy(() -> new AdvanceOrderItemService(fakes, new NoDeliveryOrders(), published::add, clock)
                 .advance(other, id, OrderItemStep.START, kenji)).isInstanceOf(OrderItemNotFoundException.class);
-        assertThatThrownBy(() -> new CancelOrderItemByStaffService(fakes, published::add, clock)
+        assertThatThrownBy(() -> new CancelOrderItemByStaffService(fakes, new NoDeliveryOrders(), published::add, clock)
                 .cancel(other, id, kenji, "Acabou", null)).isInstanceOf(OrderItemNotFoundException.class);
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.PENDING);
     }
@@ -179,7 +180,7 @@ class KitchenServicesTest {
         OrderItemId id = place(line(sunomono, 10)).items().getFirst().id();
         advance(id, OrderItemStep.START);
 
-        new CancelOrderItemByStaffService(fakes, published::add, clock).cancel(sakura, id, kenji, "Só tem para 5", 5);
+        new CancelOrderItemByStaffService(fakes, new NoDeliveryOrders(), published::add, clock).cancel(sakura, id, kenji, "Só tem para 5", 5);
 
         assertThat(item(id).quantity()).isEqualTo(5);
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.PREPARING);
@@ -190,7 +191,7 @@ class KitchenServicesTest {
                     assertThat(part.orderId()).isEqualTo(item(id).orderId());
                 });
         assertThat(queue()).singleElement().satisfies(k -> assertThat(k.quantity()).isEqualTo(5));
-        assertThatThrownBy(() -> new CancelOrderItemByStaffService(fakes, published::add, clock)
+        assertThatThrownBy(() -> new CancelOrderItemByStaffService(fakes, new NoDeliveryOrders(), published::add, clock)
                 .cancel(sakura, id, kenji, "Acabou", 6)).isInstanceOf(InvalidValueException.class);
     }
 
@@ -199,7 +200,7 @@ class KitchenServicesTest {
         OrderItemId id = place(line(sunomono, 1)).items().getFirst().id();
         advance(id, OrderItemStep.START);
 
-        new CancelOrderItemByStaffService(fakes, published::add, clock).cancel(sakura, id, kenji, "Acabou o pepino", null);
+        new CancelOrderItemByStaffService(fakes, new NoDeliveryOrders(), published::add, clock).cancel(sakura, id, kenji, "Acabou o pepino", null);
 
         assertThat(item(id).status()).isEqualTo(OrderItemStatus.CANCELED);
         assertThat(item(id).cancelReason()).isEqualTo("Acabou o pepino");

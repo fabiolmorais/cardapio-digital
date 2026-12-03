@@ -109,7 +109,7 @@ class CounterTabTest {
                 .isInstanceOf(IllegalArgumentException.class);
 
         var customer = br.com.cardapio.domain.customer.model.CustomerId.newId();
-        Order order = Order.placeForCustomer(SAKURA, tab.id(), pickup, customer, 12, NOW);
+        Order order = Order.placeForCustomer(SAKURA, tab.id(), pickup, customer, 12, false, NOW);
         assertThat(order.status()).isEqualTo(OrderStatus.PENDING_APPROVAL);
         assertThat(order.origin()).isEqualTo(new OrderOrigin.Customer(customer));
         assertThat(order.byStaff()).isFalse();

@@ -26,3 +26,47 @@ export async function updateDeliverySettings(body: DeliverySettingsRequest): Pro
   if (data) return data;
   throw failure(response, error);
 }
+
+export type DeliveryBoard = Schemas["DeliveryBoard"];
+export type DeliveryBoardOrder = Schemas["DeliveryBoardOrder"];
+export type DeliveryBoardItem = Schemas["DeliveryBoardItem"];
+
+export const DELIVERY_BOARD_KEY = ["delivery-board"] as const;
+
+/** A mensagem do back (já foi respondido, ainda não está pronto) ou a genérica do painel. */
+function boardFailure(error: unknown): Error {
+  const detail = (error as { detail?: unknown } | undefined)?.detail;
+  return new Error(typeof detail === "string" ? detail : messages.panel.delivery.error);
+}
+
+export async function fetchDeliveryBoard(): Promise<DeliveryBoard> {
+  const { data, error } = await api.GET("/api/v1/delivery-orders");
+  if (data) return data;
+  throw boardFailure(error);
+}
+
+export async function acceptDeliveryOrder(id: string, prepMinutes: number): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/accept", {
+    params: { path: { id } },
+    body: { prepMinutes },
+  });
+  if (!response.ok) throw boardFailure(error);
+}
+
+export async function refuseDeliveryOrder(id: string, reason: string): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/refuse", {
+    params: { path: { id } },
+    body: { reason },
+  });
+  if (!response.ok) throw boardFailure(error);
+}
+
+export async function pickUpDeliveryOrder(id: string): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/pickup", { params: { path: { id } } });
+  if (!response.ok) throw boardFailure(error);
+}
+
+export async function pauseDelivery(paused: boolean): Promise<void> {
+  const { error, response } = await api.PUT("/api/v1/delivery-settings/paused", { body: { paused } });
+  if (!response.ok) throw boardFailure(error);
+}

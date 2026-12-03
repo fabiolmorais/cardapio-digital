@@ -66,11 +66,12 @@ interface OrderItemJpaRepository extends JpaRepository<OrderItemJpaEntity, UUID>
     /**
      * A fila da cozinha: o item com o número do pedido, a mesa e o setor, numa consulta só. Só os
      * pedidos que foram para a cozinha (SENT); por ordem de chegada e, no mesmo pedido, na do carrinho.
+     * Fora da mesa (balcão, retirada, delivery), vai junto o nome do cliente, para chamar.
      */
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.KitchenItemRow(
                        i, o.number, o.tableId, t.label, s.name,
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
@@ -96,7 +97,7 @@ interface OrderItemJpaRepository extends JpaRepository<OrderItemJpaEntity, UUID>
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.KitchenItemRow(
                        i, o.number, o.tableId, t.label, s.name,
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId

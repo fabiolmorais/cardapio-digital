@@ -26,7 +26,7 @@ record KitchenItemResponse(
         @Schema(description = "Quando a cozinha começou") Instant preparingAt,
         @Schema(description = "Quando ficou pronto") Instant readyAt,
         @Schema(requiredMode = REQUIRED, description = "O tamanho e as escolhas") ChoicesResponse choices,
-        @Schema(description = "No balcão (ADR 0015): como a equipe chama o cliente") String counterName,
+        @Schema(description = "Fora da mesa (balcão, ADR 0015; retirada, ADR 0016): como a equipe chama o cliente") String counterName,
         @Schema(description = "No balcão: o número do cartão, se houver") String counterCard
 ) {
     static KitchenItemResponse from(KitchenItem i) {

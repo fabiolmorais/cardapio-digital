@@ -33,7 +33,7 @@ public class ReviewOrderService implements ReviewOrderUseCase {
     @Override
     @Transactional
     public void approve(EstablishmentId establishmentId, OrderId orderId, UserId by) {
-        Order order = orders.findOrder(establishmentId, orderId).orElseThrow(OrderNotFoundException::new);
+        Order order = find(establishmentId, orderId);
         Instant now = clock.instant();
         save(order.approve(by, now), now);
     }
@@ -42,11 +42,20 @@ public class ReviewOrderService implements ReviewOrderUseCase {
     @Override
     @Transactional
     public void reject(EstablishmentId establishmentId, OrderId orderId, UserId by) {
-        Order order = orders.findOrder(establishmentId, orderId).orElseThrow(OrderNotFoundException::new);
+        Order order = find(establishmentId, orderId);
         Instant now = clock.instant();
         Order rejected = order.reject(by, now);
         save(rejected, now);
         orders.cancelItemsOnTheWay(establishmentId, orderId, by, OrderItem.REJECTED_BY_STAFF, now);
+    }
+
+    /** O pedido do delivery tem a resposta dele (aceitar com o tempo de preparo), na tela Delivery. */
+    private Order find(EstablishmentId establishmentId, OrderId orderId) {
+        Order order = orders.findOrder(establishmentId, orderId).orElseThrow(OrderNotFoundException::new);
+        if (order.fromDelivery()) {
+            throw new OrderStateException("Este pedido é do delivery: responda na tela Delivery");
+        }
+        return order;
     }
 
     /** Dois garçons respondendo ao mesmo pedido: o UPDATE condicional deixa valer só o primeiro. */

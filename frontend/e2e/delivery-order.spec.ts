@@ -1,86 +1,10 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API_URL, apiLogin, PASSWORD } from "./support/account";
+import { expect, test } from "@playwright/test";
+import { lastCode, restaurantWithDelivery } from "./support/delivery";
 
 test.describe.configure({ timeout: 90_000 });
 
-/** A hora de São Paulo (o fuso do restaurante), em "HH:mm", e o dia da semana em inglês, como a API. */
-function saoPaulo(date: Date) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Sao_Paulo",
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const part = (type: string) => parts.find((p) => p.type === type)!.value;
-  return { day: part("weekday").toUpperCase(), time: `${part("hour")}:${part("minute")}` };
-}
-
-/** Um restaurante com o delivery aberto agora (de 1 h atrás a 2 h na frente) e dois pratos. */
-async function restaurantWithDelivery(request: APIRequestContext) {
-  const id = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
-  const email = `dono-${id}@teste.com`;
-  const signup = await request.post(`${API_URL}/api/v1/signup`, {
-    data: {
-      establishmentName: `Sakura ${id}`,
-      ownerName: "Marina Tanaka",
-      document: "11222333000181",
-      whatsapp: "81999999999",
-      email,
-      password: PASSWORD,
-      acceptedTerms: true,
-    },
-  });
-  expect(signup.status()).toBe(201);
-  const slug = (await signup.json()).slug as string;
-  const auth = { Authorization: `Bearer ${await apiLogin(request, email)}` };
-
-  const category = await request.post(`${API_URL}/api/v1/menu-categories`, {
-    headers: auth,
-    data: { name: "Quentes" },
-  });
-  const categoryId = (await category.json()).id as string;
-  for (const [name, priceCents, availableForDelivery] of [
-    ["Guioza", 2490, true],
-    // O ceviche não viaja bem: fica "Só no salão".
-    ["Ceviche", 4290, false],
-  ] as const) {
-    const product = await request.post(`${API_URL}/api/v1/products`, {
-      headers: auth,
-      data: { categoryId, name, priceCents, featured: false, available: true, availableForDelivery },
-    });
-    expect(product.status()).toBe(201);
-  }
-
-  const now = Date.now();
-  const opens = saoPaulo(new Date(now - 60 * 60_000));
-  const closes = saoPaulo(new Date(now + 2 * 60 * 60_000));
-  const settings = await request.put(`${API_URL}/api/v1/delivery-settings`, {
-    headers: auth,
-    data: {
-      enabled: true,
-      pickupAddress: "Rua das Flores, 120",
-      prepMinutes: 25,
-      payOnPickup: ["PIX", "CASH"],
-      autoAccept: false,
-      payOnPickupKnownOnly: false,
-      hours: [{ day: opens.day, opens: opens.time, closes: closes.time }],
-    },
-  });
-  expect(settings.status()).toBe(200);
-  return slug;
-}
-
-/** O código que o restaurante "mandou": a caixa de saída local do back (só com banco local). */
-async function lastCode(request: APIRequestContext, phone: string) {
-  const outbox = await request.get(`${API_URL}/api/v1/dev/outbox`, { params: { phone } });
-  expect(outbox.status()).toBe(200);
-  const messages = (await outbox.json()) as { text: string }[];
-  return /para pedir é (\d{6})/.exec(messages[0].text)![1];
-}
-
 test("o cliente pede pelo link, confirma o celular pelo código e acompanha o pedido", async ({ page, request }) => {
-  const slug = await restaurantWithDelivery(request);
+  const { slug } = await restaurantWithDelivery(request);
   const phone = `119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
 
   await page.goto(`/d/${slug}`);

@@ -14,6 +14,7 @@ import br.com.cardapio.domain.order.model.TabId;
 import br.com.cardapio.domain.tablesession.model.TableSessionId;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,6 +40,9 @@ public interface OrderPort {
     List<OrderWithItems> findByTab(EstablishmentId establishmentId, TabId tabId);
 
     Optional<Order> findOrder(EstablishmentId establishmentId, OrderId id);
+
+    /** Os itens de vários pedidos de uma vez (o painel Delivery), na ordem do carrinho, por pedido. */
+    Map<OrderId, List<OrderItem>> findItemsOfOrders(EstablishmentId establishmentId, Collection<OrderId> orderIds);
 
     /** O pedido já criado por este envio da equipe (a repetição por falha de rede). */
     Optional<Order> findByClientRequest(EstablishmentId establishmentId, UUID clientRequestId);

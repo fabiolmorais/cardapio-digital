@@ -13,8 +13,10 @@ import br.com.cardapio.application.port.out.messaging.MessagingPort;
 import br.com.cardapio.application.service.delivery.GetDeliveryOrderService;
 import br.com.cardapio.application.service.delivery.GetStorefrontService;
 import br.com.cardapio.application.service.delivery.IdentifyCustomerService;
+import br.com.cardapio.application.service.delivery.ManageDeliveryOrdersService;
 import br.com.cardapio.application.service.delivery.PlaceDeliveryOrderService;
 import br.com.cardapio.application.port.in.delivery.GetDeliverySettingsUseCase;
+import br.com.cardapio.application.port.in.delivery.ManageDeliveryOrdersUseCase;
 import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCase;
 import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
@@ -1037,10 +1039,19 @@ class UseCaseConfig {
                                                         DeliveryPlacesPort deliveryPlacesPort, ProductPort productPort,
                                                         ProductOptionsPort productOptionsPort, TabPort tabPort,
                                                         OrderPort orderPort, RandomTokenGenerator randomTokenGenerator,
-                                                        Clock clock) {
+                                                        EventPublisherPort eventPublisherPort, Clock clock) {
         return new PlaceDeliveryOrderService(storefrontPort, deliverySettingsPort, establishmentTimeZonePort,
                 subscriptionPort, customerSessionPort, customerPort, deliveryOrderPort, deliveryPlacesPort,
-                productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, clock);
+                productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, eventPublisherPort, clock);
+    }
+
+    @Bean
+    ManageDeliveryOrdersUseCase manageDeliveryOrdersUseCase(DeliveryOrderPort deliveryOrderPort, OrderPort orderPort,
+                                                            TabPort tabPort, DeliverySettingsPort deliverySettingsPort,
+                                                            EstablishmentTimeZonePort establishmentTimeZonePort,
+                                                            EventPublisherPort eventPublisherPort, Clock clock) {
+        return new ManageDeliveryOrdersService(deliveryOrderPort, orderPort, tabPort, deliverySettingsPort,
+                establishmentTimeZonePort, eventPublisherPort, clock);
     }
 
     @Bean
@@ -1069,15 +1080,16 @@ class UseCaseConfig {
     }
 
     @Bean
-    AdvanceOrderItemUseCase advanceOrderItemUseCase(OrderPort orderPort, EventPublisherPort eventPublisherPort,
-                                                    Clock clock) {
-        return new AdvanceOrderItemService(orderPort, eventPublisherPort, clock);
+    AdvanceOrderItemUseCase advanceOrderItemUseCase(OrderPort orderPort, DeliveryOrderPort deliveryOrderPort,
+                                                    EventPublisherPort eventPublisherPort, Clock clock) {
+        return new AdvanceOrderItemService(orderPort, deliveryOrderPort, eventPublisherPort, clock);
     }
 
     @Bean
     CancelOrderItemByStaffUseCase cancelOrderItemByStaffUseCase(OrderPort orderPort,
+                                                                DeliveryOrderPort deliveryOrderPort,
                                                                 EventPublisherPort eventPublisherPort, Clock clock) {
-        return new CancelOrderItemByStaffService(orderPort, eventPublisherPort, clock);
+        return new CancelOrderItemByStaffService(orderPort, deliveryOrderPort, eventPublisherPort, clock);
     }
 
     @Bean

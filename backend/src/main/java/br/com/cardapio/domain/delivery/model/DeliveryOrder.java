@@ -3,13 +3,18 @@ package br.com.cardapio.domain.delivery.model;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.call.model.PaymentMethod;
 import br.com.cardapio.domain.customer.model.CustomerId;
+import br.com.cardapio.domain.delivery.exception.DeliveryOrderStateException;
 import br.com.cardapio.domain.delivery.exception.PaymentNotAcceptedException;
+import br.com.cardapio.domain.shared.exception.InvalidValueException;
 import br.com.cardapio.domain.order.model.OrderId;
+import br.com.cardapio.domain.order.model.OrderItem;
+import br.com.cardapio.domain.order.model.OrderItemStatus;
 import br.com.cardapio.domain.order.model.TabId;
 import br.com.cardapio.domain.shared.model.Money;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -78,6 +83,72 @@ public record DeliveryOrder(
         return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
                 DeliveryKind.PICKUP, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total,
                 settings.prepMinutes(), now, null, null, null, null, null, null);
+    }
+
+    /** O tamanho do motivo da recusa, que o cliente lê. */
+    public static final int MAX_REASON = 200;
+
+    /**
+     * O restaurante aceita, com o tempo de preparo combinado agora (o padrão, ou outro escolhido no
+     * painel): o pedido vai para a cozinha. Só o pedido recebido, ainda sem resposta.
+     */
+    public DeliveryOrder accept(int minutes, Instant now) {
+        if (minutes < DeliverySettings.MIN_PREP_MINUTES || minutes > DeliverySettings.MAX_PREP_MINUTES) {
+            throw new InvalidValueException("O tempo de preparo vai de " + DeliverySettings.MIN_PREP_MINUTES
+                    + " a " + DeliverySettings.MAX_PREP_MINUTES + " minutos");
+        }
+        require(DeliveryStatus.RECEIVED, "Este pedido já foi respondido");
+        return with(DeliveryStatus.ACCEPTED, minutes, now, readyAt, finishedAt, refusedAt, refusalReason);
+    }
+
+    /** O restaurante recusa, com o motivo que o cliente vai ler. Só o pedido ainda sem resposta. */
+    public DeliveryOrder refuse(String reason, Instant now) {
+        String text = reason == null ? "" : reason.strip();
+        if (text.isEmpty()) {
+            throw new InvalidValueException("Diga ao cliente o motivo da recusa");
+        }
+        if (text.length() > MAX_REASON) {
+            throw new InvalidValueException("O motivo pode ter até " + MAX_REASON + " letras");
+        }
+        require(DeliveryStatus.RECEIVED, "Este pedido já foi respondido");
+        return with(DeliveryStatus.REFUSED, prepMinutes, acceptedAt, readyAt, finishedAt, now, text);
+    }
+
+    /** A cozinha terminou todos os itens: o pedido espera o cliente (ou o entregador, na D2). */
+    public DeliveryOrder markReady(Instant now) {
+        require(DeliveryStatus.ACCEPTED, "Este pedido não está em preparo");
+        return with(DeliveryStatus.READY, prepMinutes, acceptedAt, now, finishedAt, refusedAt, refusalReason);
+    }
+
+    /** O cliente buscou e pagou: o pedido de retirada termina. Só o que está pronto. */
+    public DeliveryOrder pickUp(Instant now) {
+        if (kind != DeliveryKind.PICKUP) {
+            throw new DeliveryOrderStateException("Este pedido é de entrega, não de retirada");
+        }
+        require(DeliveryStatus.READY, "Este pedido ainda não está pronto");
+        return with(DeliveryStatus.PICKED_UP, prepMinutes, acceptedAt, readyAt, now, refusedAt, refusalReason);
+    }
+
+    /**
+     * A cozinha terminou o pedido: todo item que não foi cancelado está pronto (ou já foi entregue ao
+     * cliente). Sem nenhum item de pé, não: o pedido inteiro cancelado não fica "pronto".
+     */
+    public static boolean kitchenDone(List<OrderItem> items) {
+        List<OrderItem> standing = items.stream().filter(i -> i.status() != OrderItemStatus.CANCELED).toList();
+        return !standing.isEmpty() && standing.stream()
+                .allMatch(i -> i.status() == OrderItemStatus.READY || i.status() == OrderItemStatus.DELIVERED);
+    }
+
+    private void require(DeliveryStatus expected, String message) {
+        if (status != expected) {
+            throw new DeliveryOrderStateException(message);
+        }
+    }
+
+    private DeliveryOrder with(DeliveryStatus newStatus, int minutes, Instant accepted, Instant ready,
+                               Instant finished, Instant refused, String reason) {
+        return new DeliveryOrder(id, establishmentId, tabId, orderId, customerId, kind, newStatus, publicToken,
+                payment, changeFor, total, minutes, placedAt, accepted, ready, finished, refused, canceledAt, reason);
     }
 
     /** A previsão de ficar pronto: depois do aceite, o tempo de preparo combinado; antes, null. */

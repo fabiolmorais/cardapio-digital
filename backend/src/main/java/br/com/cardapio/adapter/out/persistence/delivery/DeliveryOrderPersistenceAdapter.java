@@ -1,5 +1,6 @@
 package br.com.cardapio.adapter.out.persistence.delivery;
 
+import br.com.cardapio.application.port.out.delivery.DeliveryBoardEntry;
 import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
 import br.com.cardapio.domain.account.model.EstablishmentId;
@@ -22,6 +23,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -116,6 +118,86 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
                         """)
                 .param("establishmentId", establishmentId.value())
                 .param("customerId", customerId.value())
+                .param("since", utc(since))
+                .query(Long.class)
+                .single();
+    }
+
+    @Override
+    public Optional<DeliveryOrder> findById(EstablishmentId establishmentId, DeliveryOrderId id) {
+        return jdbc.sql("SELECT * FROM delivery_order WHERE id = :id AND establishment_id = :establishmentId")
+                .param("id", id.value())
+                .param("establishmentId", establishmentId.value())
+                .query(DeliveryOrderPersistenceAdapter::order)
+                .optional();
+    }
+
+    @Override
+    public Optional<DeliveryOrder> findByOrder(EstablishmentId establishmentId, OrderId orderId) {
+        return jdbc.sql("""
+                        SELECT * FROM delivery_order
+                         WHERE order_id = :orderId AND establishment_id = :establishmentId
+                        """)
+                .param("orderId", orderId.value())
+                .param("establishmentId", establishmentId.value())
+                .query(DeliveryOrderPersistenceAdapter::order)
+                .optional();
+    }
+
+    @Override
+    public boolean update(DeliveryOrder o, DeliveryStatus expectedStatus) {
+        // As mudanças da cozinha (itens) foram gravadas pelo JPA na mesma transação.
+        entityManager.flush();
+        return jdbc.sql("""
+                        UPDATE delivery_order
+                           SET status = :status, prep_minutes = :prepMinutes, accepted_at = :acceptedAt,
+                               ready_at = :readyAt, finished_at = :finishedAt, refused_at = :refusedAt,
+                               canceled_at = :canceledAt, refusal_reason = :refusalReason
+                         WHERE id = :id AND establishment_id = :establishmentId AND status = :expected
+                        """)
+                .param("status", o.status().name())
+                .param("prepMinutes", o.prepMinutes())
+                .param("acceptedAt", utc(o.acceptedAt()))
+                .param("readyAt", utc(o.readyAt()))
+                .param("finishedAt", utc(o.finishedAt()))
+                .param("refusedAt", utc(o.refusedAt()))
+                .param("canceledAt", utc(o.canceledAt()))
+                .param("refusalReason", o.refusalReason())
+                .param("id", o.id().value())
+                .param("establishmentId", o.establishmentId().value())
+                .param("expected", expectedStatus.name())
+                .update() == 1;
+    }
+
+    @Override
+    public List<DeliveryBoardEntry> findActive(EstablishmentId establishmentId) {
+        return jdbc.sql("""
+                        SELECT d.*, o.number, c.name AS customer_name, c.phone AS customer_phone,
+                               (SELECT count(*) FROM delivery_order f
+                                 WHERE f.establishment_id = d.establishment_id AND f.customer_id = d.customer_id
+                                   AND f.status IN ('DELIVERED', 'PICKED_UP')) AS finished_orders
+                          FROM delivery_order d
+                          JOIN customer_order o ON o.id = d.order_id AND o.establishment_id = d.establishment_id
+                          JOIN customer c ON c.id = d.customer_id AND c.establishment_id = d.establishment_id
+                         WHERE d.establishment_id = :establishmentId
+                           AND d.status IN ('RECEIVED', 'ACCEPTED', 'READY', 'OUT_FOR_DELIVERY')
+                         ORDER BY d.placed_at, o.number
+                         LIMIT :max
+                        """)
+                .param("establishmentId", establishmentId.value())
+                .param("max", DeliveryOrderPort.MAX_ACTIVE)
+                .query((rs, row) -> new DeliveryBoardEntry(order(rs, row), rs.getInt("number"),
+                        rs.getString("customer_name"), rs.getString("customer_phone"), rs.getLong("finished_orders")))
+                .list();
+    }
+
+    @Override
+    public long countPlacedSince(EstablishmentId establishmentId, Instant since) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM delivery_order
+                         WHERE establishment_id = :establishmentId AND placed_at >= :since
+                        """)
+                .param("establishmentId", establishmentId.value())
                 .param("since", utc(since))
                 .query(Long.class)
                 .single();

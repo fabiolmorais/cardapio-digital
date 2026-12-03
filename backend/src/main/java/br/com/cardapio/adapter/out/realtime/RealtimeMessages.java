@@ -2,6 +2,9 @@ package br.com.cardapio.adapter.out.realtime;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.call.event.CallChanged;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
+import br.com.cardapio.domain.delivery.model.DeliveryOrderId;
+import br.com.cardapio.domain.delivery.model.DeliveryStatus;
 import br.com.cardapio.domain.call.model.CallId;
 import br.com.cardapio.domain.call.model.CallStatus;
 import br.com.cardapio.domain.call.model.CallType;
@@ -81,6 +84,11 @@ class RealtimeMessages {
         static final String KIND = "LowRatingReceived";
     }
 
+    record DeliveryOrderChangedMessage(String kind, UUID establishmentId, UUID deliveryOrderId, String status,
+                                       Instant occurredAt) {
+        static final String KIND = "DeliveryOrderChanged";
+    }
+
     String toJson(DomainEvent event) {
         Object message = switch (event) {
             case OrderChanged o -> new OrderChangedMessage(OrderChangedMessage.KIND, o.establishmentId().value(),
@@ -101,6 +109,8 @@ class RealtimeMessages {
                     c.establishmentId().value(), c.tableId().value(), c.tabId().value(), c.occurredAt());
             case LowRatingReceived r -> new LowRatingReceivedMessage(LowRatingReceivedMessage.KIND,
                     r.establishmentId().value(), r.tableId().value(), r.ratingId().value(), r.stars(), r.occurredAt());
+            case DeliveryOrderChanged d -> new DeliveryOrderChangedMessage(DeliveryOrderChangedMessage.KIND,
+                    d.establishmentId().value(), d.deliveryOrderId().value(), d.status().name(), d.occurredAt());
             default -> throw new IllegalArgumentException("Evento sem mensagem de tempo real: " + event.getClass());
         };
         return json.writeValueAsString(message);
@@ -151,6 +161,11 @@ class RealtimeMessages {
             LowRatingReceivedMessage m = json.treeToValue(node, LowRatingReceivedMessage.class);
             return new LowRatingReceived(new EstablishmentId(m.establishmentId()), new DiningTableId(m.tableId()),
                     new RatingId(m.ratingId()), m.stars(), m.occurredAt());
+        }
+        if (DeliveryOrderChangedMessage.KIND.equals(kind)) {
+            DeliveryOrderChangedMessage m = json.treeToValue(node, DeliveryOrderChangedMessage.class);
+            return new DeliveryOrderChanged(new EstablishmentId(m.establishmentId()),
+                    new DeliveryOrderId(m.deliveryOrderId()), DeliveryStatus.valueOf(m.status()), m.occurredAt());
         }
         throw new IllegalArgumentException("Mensagem de tempo real desconhecida: " + kind);
     }
