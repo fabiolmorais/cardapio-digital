@@ -69,6 +69,19 @@ public record Tab(
                 null, TabChannel.COUNTER, Objects.requireNonNull(guest));
     }
 
+    /**
+     * A comanda de um pedido de delivery ou de retirada (ADR 0016): uma comanda com um pedido, no lugar
+     * Delivery ou Retirada, com o nome do cliente (como no balcão, sem cartão).
+     */
+    public static Tab openOffPremises(EstablishmentId establishmentId, DiningTableId placeId, TabChannel channel,
+                                      String customerName, Instant now) {
+        if (!channel.isOffPremises()) {
+            throw new IllegalArgumentException("a comanda fora do salão é de delivery ou de retirada");
+        }
+        return new Tab(TabId.newId(), establishmentId, placeId, TabStatus.OPEN, now, null, null, null, null, null,
+                null, channel, new CounterGuest(customerName, null));
+    }
+
     /** A comanda está no balcão (ADR 0015). */
     public boolean atCounter() {
         return channel == TabChannel.COUNTER;

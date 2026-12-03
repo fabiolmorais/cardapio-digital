@@ -30,7 +30,14 @@ enum RateLimitRule {
      * Os eventos do cardápio (prato aberto, reel visto, carrinho): à parte das ações, com um limite
      * folgado, porque todos os celulares do salão saem pelo mesmo IP do Wi-Fi e mandam em lote.
      */
-    TABLE_EVENTS(Set.of("POST"), "/api/v1/public/tables/[^/]+/events");
+    TABLE_EVENTS(Set.of("POST"), "/api/v1/public/tables/[^/]+/events"),
+    /**
+     * O código do celular no delivery (ADR 0016): pedir e confirmar. Apertado, porque cada código é
+     * uma mensagem paga e o código tem só 6 números.
+     */
+    DELIVERY_CODE(Set.of("POST"), "/api/v1/public/delivery/[^/]+/phone-codes(/confirm)?"),
+    /** O que o cliente do delivery faz: enviar o pedido e "Não é você?". */
+    DELIVERY_ACTIONS(Set.of("POST", "DELETE"), "/api/v1/public/delivery/[^/]+/(orders|customer)");
 
     private final Set<String> methods;
     private final Pattern path;

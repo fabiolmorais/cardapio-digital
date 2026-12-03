@@ -20,12 +20,12 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 /** O carrinho: só o produto, a quantidade e a observação. O nome e o preço o back copia do cardápio. */
 @Schema(name = "PlaceOrderRequest")
-record PlaceOrderRequest(
+public record PlaceOrderRequest(
         @Schema(requiredMode = REQUIRED) @NotNull @Size(min = 1, max = 30) List<@NotNull @Valid Line> items
 ) {
 
     @Schema(name = "PlaceOrderLine")
-    record Line(
+    public record Line(
             @Schema(requiredMode = REQUIRED) @NotNull UUID productId,
             @Schema(requiredMode = REQUIRED, example = "2") @Min(1) @Max(20) int quantity,
             @Schema(description = "Observação do item", example = "sem cebolinha") @Size(max = 140) String note,
@@ -33,7 +33,7 @@ record PlaceOrderRequest(
             @Schema(description = "As opções escolhidas; vazio se o produto não tem opções")
             @Size(max = 100) List<@NotNull @Valid Choice> options
     ) {
-        OrderLine toLine() {
+        public OrderLine toLine() {
             return new OrderLine(new ProductId(productId), quantity, note, new OptionSelection(
                     variantId == null ? null : new ProductVariantId(variantId),
                     options == null ? List.of() : options.stream()
@@ -42,7 +42,7 @@ record PlaceOrderRequest(
     }
 
     @Schema(name = "PlaceOrderChoice", description = "Uma opção escolhida e quantas vezes")
-    record Choice(
+    public record Choice(
             @Schema(requiredMode = REQUIRED) @NotNull UUID optionId,
             @Schema(requiredMode = REQUIRED, example = "1") @Min(1) @Max(20) int quantity
     ) {

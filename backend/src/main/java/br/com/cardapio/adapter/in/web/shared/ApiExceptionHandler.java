@@ -5,6 +5,7 @@ import br.com.cardapio.domain.call.exception.TooManyCallsException;
 import br.com.cardapio.domain.device.exception.InvalidDeviceException;
 import br.com.cardapio.domain.device.exception.PinNotAllowedOnDeviceException;
 import br.com.cardapio.domain.device.exception.TvModeNotAllowedException;
+import br.com.cardapio.domain.customer.exception.TooManyCodesException;
 import br.com.cardapio.domain.order.exception.TooManyOrdersException;
 import br.com.cardapio.domain.presence.exception.PresenceRequiredException;
 import br.com.cardapio.domain.report.exception.ReportsNotInPlanException;
@@ -78,6 +79,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleTooManyCalls(DomainException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, "60")
+                .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
+    }
+
+    /** 429: códigos demais para o mesmo celular no delivery; a janela é de meia hora. */
+    @ExceptionHandler(TooManyCodesException.class)
+    ResponseEntity<ProblemDetail> handleTooManyCodes(TooManyCodesException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, "1800")
                 .body(ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage()));
     }
 

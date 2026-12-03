@@ -9,14 +9,14 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 /** O tamanho e as escolhas de um item do pedido, como foram copiados na hora (ADR 0010). */
 @Schema(name = "ItemChoices")
-record ChoicesResponse(
+public record ChoicesResponse(
         @Schema(description = "O tamanho escolhido; null sem tamanhos", example = "Grande") String variantName,
         @Schema(requiredMode = REQUIRED, description = "As escolhas, na ordem dos grupos; vazio sem opções")
         List<Option> options
 ) {
 
     @Schema(name = "ItemChoice")
-    record Option(
+    public record Option(
             @Schema(requiredMode = REQUIRED, example = "Escolha os sabores") String groupTitle,
             @Schema(requiredMode = REQUIRED, example = "Calabresa") String name,
             @Schema(requiredMode = REQUIRED, description = "Quantas vezes (\"2× bacon\")") int quantity,
@@ -26,7 +26,7 @@ record ChoicesResponse(
     ) {
     }
 
-    static ChoicesResponse from(ItemChoices choices) {
+    public static ChoicesResponse from(ItemChoices choices) {
         return new ChoicesResponse(choices.variantName(), choices.options().stream()
                 .map(o -> new Option(o.groupTitle(), o.name(), o.quantity(), o.splitsItem())).toList());
     }

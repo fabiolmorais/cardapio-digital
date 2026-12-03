@@ -28,6 +28,10 @@ class OrderJpaEntity extends EstablishmentScopedEntity {
     @Column(name = "placed_by")
     private UUID placedBy;
 
+    /** O cliente do delivery (ADR 0016); null nos pedidos do salão. */
+    @Column(name = "customer_id")
+    private UUID customerId;
+
     @Column(nullable = false)
     private int number;
 
@@ -53,7 +57,7 @@ class OrderJpaEntity extends EstablishmentScopedEntity {
     }
 
     OrderJpaEntity(UUID id, UUID establishmentId, UUID tabId, UUID tableId, UUID sessionId, UUID placedBy,
-                   int number, String status, Instant createdAt, UUID approvedBy, Instant approvedAt,
+                   UUID customerId, int number, String status, Instant createdAt, UUID approvedBy, Instant approvedAt,
                    UUID clientRequestId, boolean duplicateConfirmed) {
         super(establishmentId);
         this.id = id;
@@ -61,6 +65,7 @@ class OrderJpaEntity extends EstablishmentScopedEntity {
         this.tableId = tableId;
         this.sessionId = sessionId;
         this.placedBy = placedBy;
+        this.customerId = customerId;
         this.clientRequestId = clientRequestId;
         this.duplicateConfirmed = duplicateConfirmed;
         this.number = number;
@@ -75,6 +80,7 @@ class OrderJpaEntity extends EstablishmentScopedEntity {
     UUID getTableId() { return tableId; }
     UUID getSessionId() { return sessionId; }
     UUID getPlacedBy() { return placedBy; }
+    UUID getCustomerId() { return customerId; }
     UUID getClientRequestId() { return clientRequestId; }
     boolean isDuplicateConfirmed() { return duplicateConfirmed; }
     int getNumber() { return number; }

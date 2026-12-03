@@ -133,6 +133,11 @@ final class OrderFakes implements ProductPort, OrderSettingsPort, TabPort, Order
     }
 
     @Override
+    public void insertOffPremises(Tab tab) {
+        tabs.put(tab.id(), tab);
+    }
+
+    @Override
     public boolean insertAtCounter(Tab tab) {
         String card = tab.guest().card();
         boolean taken = card != null && tabs.values().stream().anyMatch(t -> t.status().isOpen() && t.guest() != null

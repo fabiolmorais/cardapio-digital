@@ -141,12 +141,18 @@ class TabPersistenceAdapter implements TabPort {
     public boolean insertAtCounter(Tab tab) {
         CounterGuest guest = tab.guest();
         try {
-            return tabs.insertAtCounter(tab.id().value(), tab.establishmentId().value(), tab.tableId().value(),
-                    tab.openedAt(), guest.name(), guest.card()) == 1;
+            return tabs.insertWithGuest(tab.id().value(), tab.establishmentId().value(), tab.tableId().value(),
+                    tab.openedAt(), TabChannel.COUNTER.name(), guest.name(), guest.card()) == 1;
         } catch (DataIntegrityViolationException e) {
             // O cartão já está numa comanda aberta (índice tab_open_card_number_uq).
             return false;
         }
+    }
+
+    @Override
+    public void insertOffPremises(Tab tab) {
+        tabs.insertWithGuest(tab.id().value(), tab.establishmentId().value(), tab.tableId().value(), tab.openedAt(),
+                tab.channel().name(), tab.guest().name(), null);
     }
 
     @Override

@@ -97,6 +97,12 @@ app:
       table-session: { requests: 600, window: 10m }
       table-actions: { requests: 300, window: 1m }
       table-events: { requests: 3000, window: 10m }
+      delivery-code: { requests: 20, window: 10m }
+      delivery-actions: { requests: 60, window: 10m }
+  # As mensagens para o cliente do delivery (ADR 0016): "none" até a D1.4 (o WhatsApp do restaurante).
+  # "outbox" guarda na memória e mostra em /api/v1/dev/outbox, só com banco local (para testar).
+  messaging:
+    provider: ${MESSAGING_PROVIDER:none}
   # Endereço público do front: o QR Code de cada mesa aponta para {public-url}/m/{token}.
   # Para testar no celular pela rede local, use o IP da máquina (ver README).
   public-url: ${APP_PUBLIC_URL:http://localhost:3000}

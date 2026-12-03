@@ -6,7 +6,8 @@
 -- Comandas, pedidos e chamados são permanentes (CLAUDE.md): eles ficam, sem ninguém identificável.
 -- O que sai: o nome, o documento, o WhatsApp e o e-mail da empresa; a marca do restaurante; o nome,
 -- o e-mail e a senha de quem só trabalha nele (quem também trabalha em outro restaurante continua
--- lá), e todos ficam desligados; as observações escritas nos pedidos; as sessões, os aparelhos e as inscrições de
+-- lá), e todos ficam desligados; as observações escritas nos pedidos; o nome e o
+-- telefone dos clientes do delivery; as sessões, os aparelhos e as inscrições de
 -- notificação. O restaurante fica desativado (os QR Codes param) e a assinatura, cancelada.
 -- Tudo numa transação: ou anonimiza tudo, ou nada.
 BEGIN;
@@ -47,6 +48,15 @@ FROM alvo a WHERE i.establishment_id = a.establishment_id AND i.note IS NOT NULL
 UPDATE tab t SET customer_name = 'Cliente anonimizado', card_number = NULL
 FROM alvo a WHERE t.establishment_id = a.establishment_id
   AND (t.customer_name IS NOT NULL OR t.card_number IS NOT NULL);
+
+-- Os clientes do delivery (ADR 0016): o nome vira um texto fixo e o telefone sai; os pedidos ficam,
+-- sem ninguém identificável. Os celulares identificados e os códigos enviados são apagados.
+UPDATE customer c SET name = 'Cliente anonimizado', phone = NULL
+FROM alvo a WHERE c.establishment_id = a.establishment_id;
+
+DELETE FROM customer_session s USING alvo a WHERE s.establishment_id = a.establishment_id;
+
+DELETE FROM phone_verification v USING alvo a WHERE v.establishment_id = a.establishment_id;
 
 UPDATE refresh_token t SET revoked_at = now()
 FROM alvo a WHERE t.establishment_id = a.establishment_id AND t.revoked_at IS NULL;

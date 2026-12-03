@@ -21,7 +21,8 @@ let listening = false;
  * falhar, o evento se perde: nada disso pode atrapalhar o pedido.
  */
 export function trackMenuEvent(token: string, kind: MenuEvent["kind"], productId: string, quantity?: number) {
-  if (typeof window === "undefined") return;
+  // O link do delivery usa o mesmo carrinho (dlv:<slug>), mas não é uma mesa: não conta aqui.
+  if (typeof window === "undefined" || token.startsWith("dlv:")) return;
   const queue = queues.get(token) ?? [];
   if (queue.length >= MAX_QUEUED) return;
   queue.push(kind === "CART_ADD" ? { kind, productId, quantity } : { kind, productId });

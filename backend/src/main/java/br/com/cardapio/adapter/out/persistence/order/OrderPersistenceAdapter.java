@@ -9,6 +9,7 @@ import br.com.cardapio.application.port.shared.PageQuery;
 import br.com.cardapio.application.port.shared.ResultPage;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.account.model.UserId;
+import br.com.cardapio.domain.customer.model.CustomerId;
 import br.com.cardapio.domain.floor.model.DiningTableId;
 import br.com.cardapio.domain.menu.model.ProductId;
 import br.com.cardapio.domain.order.model.CounterGuest;
@@ -63,8 +64,9 @@ class OrderPersistenceAdapter implements OrderPort {
         establishmentFilter.enable(o.establishmentId());
         UUID sessionId = o.origin() instanceof OrderOrigin.Phone phone ? phone.sessionId().value() : null;
         UUID placedBy = o.origin() instanceof OrderOrigin.Staff staff ? staff.userId().value() : null;
+        UUID customerId = o.origin() instanceof OrderOrigin.Customer customer ? customer.customerId().value() : null;
         orders.save(new OrderJpaEntity(o.id().value(), o.establishmentId().value(), o.tabId().value(),
-                o.tableId().value(), sessionId, placedBy, o.number(), o.status().name(), o.createdAt(),
+                o.tableId().value(), sessionId, placedBy, customerId, o.number(), o.status().name(), o.createdAt(),
                 o.approvedBy() == null ? null : o.approvedBy().value(), o.approvedAt(), o.clientRequestId(),
                 o.duplicateConfirmed()));
         // A posição de cada item é a ordem dele na lista (a do carrinho).
@@ -227,11 +229,20 @@ class OrderPersistenceAdapter implements OrderPort {
                 page.size(), rows.getTotalElements());
     }
 
+    private static OrderOrigin origin(OrderJpaEntity e) {
+        if (e.getPlacedBy() != null) {
+            return new OrderOrigin.Staff(new UserId(e.getPlacedBy()));
+        }
+        if (e.getCustomerId() != null) {
+            return new OrderOrigin.Customer(new CustomerId(e.getCustomerId()));
+        }
+        return new OrderOrigin.Phone(new TableSessionId(e.getSessionId()));
+    }
+
     private static Order toDomain(OrderJpaEntity e) {
         return new Order(new OrderId(e.getId()), new EstablishmentId(e.getEstablishmentId()), new TabId(e.getTabId()),
                 new DiningTableId(e.getTableId()),
-                e.getPlacedBy() != null ? new OrderOrigin.Staff(new UserId(e.getPlacedBy()))
-                        : new OrderOrigin.Phone(new TableSessionId(e.getSessionId())),
+                origin(e),
                 e.getNumber(), OrderStatus.valueOf(e.getStatus()), e.getCreatedAt(),
                 e.getApprovedBy() == null ? null : new UserId(e.getApprovedBy()), e.getApprovedAt(),
                 e.getClientRequestId(), e.isDuplicateConfirmed());

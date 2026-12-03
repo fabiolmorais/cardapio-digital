@@ -1,5 +1,19 @@
 package br.com.cardapio.config;
 
+import br.com.cardapio.application.port.in.delivery.GetDeliveryOrderUseCase;
+import br.com.cardapio.application.port.in.delivery.GetStorefrontUseCase;
+import br.com.cardapio.application.port.in.delivery.IdentifyCustomerUseCase;
+import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderUseCase;
+import br.com.cardapio.application.port.out.customer.CustomerPort;
+import br.com.cardapio.application.port.out.customer.CustomerSessionPort;
+import br.com.cardapio.application.port.out.customer.PhoneVerificationPort;
+import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
+import br.com.cardapio.application.port.out.delivery.StorefrontPort;
+import br.com.cardapio.application.port.out.messaging.MessagingPort;
+import br.com.cardapio.application.service.delivery.GetDeliveryOrderService;
+import br.com.cardapio.application.service.delivery.GetStorefrontService;
+import br.com.cardapio.application.service.delivery.IdentifyCustomerService;
+import br.com.cardapio.application.service.delivery.PlaceDeliveryOrderService;
 import br.com.cardapio.application.port.in.delivery.GetDeliverySettingsUseCase;
 import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCase;
 import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
@@ -257,6 +271,7 @@ import br.com.cardapio.application.service.floor.ViewPublicTableService;
 import br.com.cardapio.application.service.menu.*;
 import br.com.cardapio.application.service.menu.AddProductMediaService;
 import br.com.cardapio.application.service.menu.GetPublicMenuService;
+import br.com.cardapio.application.service.menu.PublicMenuBuilder;
 import br.com.cardapio.application.service.menu.ListProductMediaService;
 import br.com.cardapio.application.service.menu.RemoveProductMediaService;
 import br.com.cardapio.application.service.menu.ReorderProductMediaService;
@@ -741,14 +756,18 @@ class UseCaseConfig {
     // Página da mesa (Guia 12)
 
     @Bean
-    GetPublicMenuUseCase getPublicMenuUseCase(DiningTablePort diningTablePort, MenuCategoryPort menuCategoryPort,
-                                              ProductPort productPort, ProductMediaPort productMediaPort,
-                                              ProductOptionsPort productOptionsPort,
-                                              MediaStoragePort mediaStoragePort,
-                                              VideoHostingPort videoHostingPort,
-                                              PopularProductsPort popularProductsPort, Clock clock) {
-        return new GetPublicMenuService(diningTablePort, menuCategoryPort, productPort, productMediaPort,
-                productOptionsPort, mediaStoragePort, videoHostingPort, popularProductsPort, clock);
+    PublicMenuBuilder publicMenuBuilder(MenuCategoryPort menuCategoryPort, ProductMediaPort productMediaPort,
+                                        ProductOptionsPort productOptionsPort, MediaStoragePort mediaStoragePort,
+                                        VideoHostingPort videoHostingPort, PopularProductsPort popularProductsPort,
+                                        Clock clock) {
+        return new PublicMenuBuilder(menuCategoryPort, productMediaPort, productOptionsPort, mediaStoragePort,
+                videoHostingPort, popularProductsPort, clock);
+    }
+
+    @Bean
+    GetPublicMenuUseCase getPublicMenuUseCase(DiningTablePort diningTablePort, ProductPort productPort,
+                                              PublicMenuBuilder publicMenuBuilder) {
+        return new GetPublicMenuService(diningTablePort, productPort, publicMenuBuilder);
     }
 
     @Bean
@@ -981,6 +1000,53 @@ class UseCaseConfig {
                                                                 Clock clock) {
         return new UpdateDeliverySettingsService(deliverySettingsPort, deliveryPlacesPort, randomTokenGenerator,
                 clock);
+    }
+
+    // O link do delivery e o pedido de retirada (ADR 0016, D1.2)
+
+    @Bean
+    GetStorefrontUseCase getStorefrontUseCase(StorefrontPort storefrontPort, DeliverySettingsPort deliverySettingsPort,
+                                              BrandPort brandPort, MediaStoragePort mediaStoragePort,
+                                              EstablishmentTimeZonePort establishmentTimeZonePort,
+                                              SubscriptionPort subscriptionPort, ProductPort productPort,
+                                              PublicMenuBuilder publicMenuBuilder, Clock clock) {
+        return new GetStorefrontService(storefrontPort, deliverySettingsPort, brandPort, mediaStoragePort,
+                establishmentTimeZonePort, subscriptionPort, productPort, publicMenuBuilder, clock);
+    }
+
+    @Bean
+    IdentifyCustomerUseCase identifyCustomerUseCase(StorefrontPort storefrontPort,
+                                                    DeliverySettingsPort deliverySettingsPort, BrandPort brandPort,
+                                                    PhoneVerificationPort phoneVerificationPort,
+                                                    CustomerPort customerPort, CustomerSessionPort customerSessionPort,
+                                                    DeliveryOrderPort deliveryOrderPort, MessagingPort messagingPort,
+                                                    RandomCodeGenerator randomCodeGenerator,
+                                                    RandomTokenGenerator randomTokenGenerator, Clock clock) {
+        return new IdentifyCustomerService(storefrontPort, deliverySettingsPort, brandPort, phoneVerificationPort,
+                customerPort, customerSessionPort, deliveryOrderPort, messagingPort, randomCodeGenerator,
+                randomTokenGenerator, clock);
+    }
+
+    @Bean
+    PlaceDeliveryOrderUseCase placeDeliveryOrderUseCase(StorefrontPort storefrontPort,
+                                                        DeliverySettingsPort deliverySettingsPort,
+                                                        EstablishmentTimeZonePort establishmentTimeZonePort,
+                                                        SubscriptionPort subscriptionPort,
+                                                        CustomerSessionPort customerSessionPort,
+                                                        CustomerPort customerPort, DeliveryOrderPort deliveryOrderPort,
+                                                        DeliveryPlacesPort deliveryPlacesPort, ProductPort productPort,
+                                                        ProductOptionsPort productOptionsPort, TabPort tabPort,
+                                                        OrderPort orderPort, RandomTokenGenerator randomTokenGenerator,
+                                                        Clock clock) {
+        return new PlaceDeliveryOrderService(storefrontPort, deliverySettingsPort, establishmentTimeZonePort,
+                subscriptionPort, customerSessionPort, customerPort, deliveryOrderPort, deliveryPlacesPort,
+                productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, clock);
+    }
+
+    @Bean
+    GetDeliveryOrderUseCase getDeliveryOrderUseCase(DeliveryOrderPort deliveryOrderPort, OrderPort orderPort,
+                                                    BrandPort brandPort, DeliverySettingsPort deliverySettingsPort) {
+        return new GetDeliveryOrderService(deliveryOrderPort, orderPort, brandPort, deliverySettingsPort);
     }
 
     // A cozinha e a confirmação do garçom (Guia 19)

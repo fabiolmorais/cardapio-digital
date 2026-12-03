@@ -1,0 +1,46 @@
+package br.com.cardapio.application.port.in.delivery;
+
+import br.com.cardapio.application.port.in.menu.PublicMenu;
+import br.com.cardapio.domain.brand.model.BrandColor;
+import br.com.cardapio.domain.brand.model.LogoVariant;
+import br.com.cardapio.domain.brand.model.Theme;
+import br.com.cardapio.domain.call.model.PaymentMethod;
+import br.com.cardapio.domain.menu.model.ProductId;
+
+import java.time.LocalTime;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * O link do delivery do restaurante (desenho "Delivery · Cardápio"): a marca, se está aceitando pedidos
+ * agora, a retirada e o cardápio.
+ *
+ * @param open                 aceita pedidos agora: ligado, sem pausa, dentro de um horário e com a
+ *                             assinatura em dia
+ * @param closesAt             até que horas aceita pedidos hoje (no relógio do restaurante); null fechado
+ * @param payOnPickupKnownOnly pagar na retirada só quem já recebeu um pedido (contra trote)
+ * @param menu                 o cardápio à la carte (o que é só do rodízio não entra)
+ * @param onlyInHouse          os produtos do cardápio que não vão no delivery ("Só no salão")
+ */
+public record Storefront(
+        String establishmentName,
+        BrandColor color,
+        Theme theme,
+        Map<LogoVariant, String> logoUrls,
+        String instagram,
+        boolean open,
+        LocalTime closesAt,
+        String pickupAddress,
+        int prepMinutes,
+        Set<PaymentMethod> payOnPickup,
+        boolean payOnPickupKnownOnly,
+        PublicMenu menu,
+        Set<ProductId> onlyInHouse
+) {
+
+    public Storefront {
+        logoUrls = Map.copyOf(logoUrls);
+        payOnPickup = Set.copyOf(payOnPickup);
+        onlyInHouse = Set.copyOf(onlyInHouse);
+    }
+}

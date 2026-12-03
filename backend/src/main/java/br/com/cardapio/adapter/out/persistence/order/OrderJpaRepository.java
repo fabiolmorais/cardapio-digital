@@ -66,11 +66,13 @@ interface OrderJpaRepository extends JpaRepository<OrderJpaEntity, UUID> {
               JOIN DiningTableJpaEntity t ON t.id = o.tableId
               JOIN SectorJpaEntity s ON s.id = t.sectorId
              WHERE o.establishmentId = :establishmentId AND o.status = 'PENDING_APPROVAL'
+               AND o.customerId IS NULL
              ORDER BY o.createdAt, o.number
             """,
             countQuery = """
             SELECT count(o) FROM OrderJpaEntity o
              WHERE o.establishmentId = :establishmentId AND o.status = 'PENDING_APPROVAL'
+               AND o.customerId IS NULL
             """)
     Page<WaitingOrderRow> findWaitingApproval(@Param("establishmentId") UUID establishmentId, Pageable pageable);
 

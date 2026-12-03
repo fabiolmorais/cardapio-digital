@@ -143,7 +143,8 @@ export function CartView({ token, tableLabel }: { token: string; tableLabel: str
   );
 }
 
-function Line({ token, line }: { token: string; line: CartLine }) {
+/** Uma linha do carrinho, com a quantidade e a observação (também na sacola do delivery). */
+export function Line({ token, line }: { token: string; line: CartLine }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(line.note);
   const id = useId();
