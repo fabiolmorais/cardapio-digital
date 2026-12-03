@@ -208,9 +208,11 @@ class CounterTabFlowTest {
         MvcTestResult queue = send("GET", sakura.kitchen(), "/api/v1/order-items", null);
         assertThat(list(queue, "$.content[*].counterName")).containsExactlyInAnyOrder("João", "Camisa azul");
         assertThat(list(queue, "$.content[?(@.counterName == 'João')].counterCard")).containsExactly("12");
+        assertThat(list(queue, "$.content[*].channel")).containsOnly("COUNTER");
         assertThat(list(queue, "$.content[*].tableLabel")).containsOnly("Balcão do bar");
         MvcTestResult print = send("GET", sakura.kitchen(), "/api/v1/print-jobs?kind=ORDER", null);
         assertThat(list(print, "$.content[*].counterName")).containsExactlyInAnyOrder("João", "Camisa azul");
+        assertThat(list(print, "$.content[*].channel")).containsOnly("COUNTER");
 
         // O mapa do salão: o balcão é um cartão com as duas comandas e a soma delas; não é mesa ocupada.
         MvcTestResult floor = send("GET", sakura.owner(), "/api/v1/live/floor", null);

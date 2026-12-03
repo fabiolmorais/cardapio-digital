@@ -289,6 +289,8 @@ export const messages = {
       hint: "Cada pessoa do balcão tem a sua comanda. Só a equipe lança os pedidos aqui.",
       newTab: "Nova comanda no balcão",
       tag: "Balcão",
+      /** A etiqueta da ficha fora da mesa: no balcão, na retirada e no delivery (ADR 0016). */
+      tags: { COUNTER: "Balcão", PICKUP: "Retirada", DELIVERY: "Delivery" } as Record<string, string>,
       label: (place: string, name: string) => `${place} · ${name}`,
       card: (card: string) => `Cartão ${card}`,
       since: (time: string) => `desde ${time}`,
@@ -661,6 +663,8 @@ export const messages = {
         table: (label: string) => `MESA ${label}`,
         /** No balcão (ADR 0015, desenho 9.6): "BALCÃO" grande e o cliente embaixo. */
         counter: "BALCÃO",
+        /** Na retirada e no delivery (ADR 0016), no lugar de "BALCÃO". */
+        offPremises: { PICKUP: "RETIRADA", DELIVERY: "DELIVERY" } as Record<string, string>,
         counterGuest: (name: string, card: string | null | undefined) =>
           `${name}${card ? ` · cartão ${card}` : ""}`.toUpperCase(),
         order: (number: number, time: string) => `Pedido nº ${number} · ${time}`,

@@ -55,6 +55,14 @@ test("a equipe aceita, recusa e entrega os pedidos de retirada no painel Deliver
   await expect(accepted).toContainText("na fila");
   await expect(accepted).toContainText("Na fila");
 
+  // Na tela da cozinha, a ficha diz "Retirada" (não "Balcão") e o nome de quem busca.
+  const kitchen = await page.context().newPage();
+  await kitchen.goto("/painel/cozinha");
+  const ticket = kitchen.getByRole("region", { name: "Na fila" }).getByRole("article", { name: /Retirada · João/ });
+  await expect(ticket).toContainText("Retirada");
+  await expect(ticket).not.toContainText("Balcão");
+  await kitchen.close();
+
   // Recusa o da Paula: o motivo vira a mensagem, que a equipe ajusta.
   await paulaCard.getByRole("button", { name: "Recusar" }).click();
   const refuse = page.getByRole("dialog", { name: /Recusar o pedido nº \d+\?/ });

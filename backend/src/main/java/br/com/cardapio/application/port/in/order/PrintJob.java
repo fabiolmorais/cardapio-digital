@@ -3,6 +3,7 @@ package br.com.cardapio.application.port.in.order;
 import br.com.cardapio.domain.menu.model.ItemChoices;
 import br.com.cardapio.application.port.out.order.PrintJobView;
 import br.com.cardapio.domain.order.model.CounterGuest;
+import br.com.cardapio.domain.order.model.TabChannel;
 import br.com.cardapio.domain.order.model.OrderId;
 import br.com.cardapio.domain.order.model.OrderItemId;
 import br.com.cardapio.domain.order.model.TicketKind;
@@ -16,7 +17,7 @@ import java.util.List;
  * @param orderedAt quando o pedido chegou (o primeiro item)
  */
 public record PrintJob(OrderId orderId, TicketKind kind, int orderNumber, String tableLabel, String sectorName,
-                       Instant orderedAt, List<Line> items, CounterGuest counter) {
+                       Instant orderedAt, List<Line> items, CounterGuest counter, TabChannel channel) {
 
     /**
      * Um item na comanda.
@@ -38,6 +39,6 @@ public record PrintJob(OrderId orderId, TicketKind kind, int orderNumber, String
         return new PrintJob(view.orderId(), kind, view.orderNumber(), view.tableLabel(), view.sectorName(), orderedAt,
                 view.items().stream().map(i -> new Line(i.id(), i.productName(), i.quantity(), i.note(), i.inRodizio(),
                         kind == TicketKind.CANCELLATION ? i.cancelReason() : null, i.choices())).toList(),
-                view.counter());
+                view.counter(), view.channel());
     }
 }

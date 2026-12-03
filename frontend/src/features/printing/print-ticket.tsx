@@ -35,9 +35,10 @@ export function PrintTicket({ ticket, restaurant }: { ticket: Ticket; restaurant
       {canceled && <p className="text-center text-[17px] font-bold">{t.canceled}</p>}
       {job.counterName ? (
         <>
-          <p className="text-center text-[26px] font-bold">{t.counter}</p>
+          <p className="text-center text-[26px] font-bold">{t.offPremises[job.channel] ?? t.counter}</p>
           <p className="text-center text-[17px] font-bold">{t.counterGuest(job.counterName, job.counterCard)}</p>
-          <p className="text-center">{job.tableLabel}</p>
+          {/* Na retirada e no delivery, o lugar já é o título; no balcão, diz qual balcão. */}
+          {!t.offPremises[job.channel] && <p className="text-center">{job.tableLabel}</p>}
         </>
       ) : (
         <>

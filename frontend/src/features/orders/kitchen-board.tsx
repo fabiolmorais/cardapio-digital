@@ -72,6 +72,7 @@ type Ticket = {
   tableLabel: string;
   counterName?: string | null;
   counterCard?: string | null;
+  channel: KitchenItem["channel"];
   orderNumber: number;
   items: KitchenItem[];
 };
@@ -98,6 +99,7 @@ function tickets(queue: KitchenItem[]): Ticket[] {
         tableLabel: item.tableLabel,
         counterName: item.counterName,
         counterCard: item.counterCard,
+        channel: item.channel,
         orderNumber: item.orderNumber,
         items: [item],
       });
@@ -251,7 +253,9 @@ function Board() {
                               ticket.counterName ? "text-brand-text" : "text-muted-foreground/80",
                             )}
                           >
-                            {ticket.counterName ? messages.panel.counter.tag : t.table}
+                            {ticket.counterName
+                              ? (messages.panel.counter.tags[ticket.channel] ?? messages.panel.counter.tag)
+                              : t.table}
                             {ticket.counterCard && ` · ${messages.panel.counter.card(ticket.counterCard)}`}
                           </span>
                           <span className="truncate text-[26px] leading-[26px] font-bold">

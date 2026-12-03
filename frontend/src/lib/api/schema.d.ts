@@ -4951,10 +4951,15 @@ export interface components {
             orderedAt?: string;
             /** @description Os itens desta via; vazio se outra estação já imprimiu */
             items: components["schemas"]["PrintJobLine"][];
-            /** @description No balcão (ADR 0015): como a equipe chama o cliente */
+            /** @description Fora da mesa (balcão, ADR 0015; retirada, ADR 0016): como a equipe chama o cliente */
             counterName?: string;
             /** @description No balcão: o número do cartão, se houver */
             counterCard?: string;
+            /**
+             * @description De onde é a comanda: a mesa, o balcão, a retirada ou o delivery
+             * @enum {string}
+             */
+            channel: "TABLE" | "COUNTER" | "DELIVERY" | "PICKUP";
         };
         CancelItemRequest: {
             /**
@@ -7272,6 +7277,11 @@ export interface components {
             counterName?: string;
             /** @description No balcão: o número do cartão, se houver */
             counterCard?: string;
+            /**
+             * @description De onde é a comanda: a mesa, o balcão, a retirada ou o delivery
+             * @enum {string}
+             */
+            channel: "TABLE" | "COUNTER" | "DELIVERY" | "PICKUP";
         };
         PageResponseKitchenItem: {
             content: components["schemas"]["KitchenItem"][];
