@@ -395,7 +395,7 @@ final class OrderFakes implements ProductPort, OrderSettingsPort, TabPort, Order
             return false;
         }
         tabs.put(tabId, new Tab(t.id(), t.establishmentId(), t.tableId(), TabStatus.MERGED, t.openedAt(), null, null,
-                null, null, t.service(), null, t.atCounter(), t.guest()));
+                null, null, t.service(), null, t.channel(), t.guest()));
         return true;
     }
 

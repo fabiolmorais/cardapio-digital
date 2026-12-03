@@ -67,7 +67,7 @@ class CounterTabTest {
         assertThatThrownBy(() -> Tab.open(SAKURA, DiningTableId.newId(), NOW).rename(new CounterGuest("Ana", null)))
                 .isInstanceOf(TabStateException.class);
         assertThatThrownBy(() -> new Tab(TabId.newId(), SAKURA, counter, TabStatus.OPEN, NOW, null, null, null, null,
-                null, null, true, null)).isInstanceOf(IllegalArgumentException.class);
+                null, null, TabChannel.COUNTER, null)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -83,7 +83,18 @@ class CounterTabTest {
 
         // Fechada, a comanda não muda mais de nome.
         Tab closed = new Tab(moved.id(), SAKURA, mesa, TabStatus.CLOSED, NOW, NOW, null, null, null, null, null,
-                false, moved.guest());
+                TabChannel.TABLE, moved.guest());
         assertThatThrownBy(() -> closed.rename(new CounterGuest("Ana", null))).isInstanceOf(TabStateException.class);
+    }
+
+    @Test
+    void theChannelSaysWhereTheTabCameFrom() {
+        assertThat(Tab.open(SAKURA, DiningTableId.newId(), NOW).channel()).isEqualTo(TabChannel.TABLE);
+        Tab counter = Tab.openAtCounter(SAKURA, DiningTableId.newId(), new CounterGuest("João", null), NOW);
+        assertThat(counter.channel()).isEqualTo(TabChannel.COUNTER);
+        assertThat(counter.atCounter()).isTrue();
+        assertThat(TabChannel.DELIVERY.isOffPremises()).isTrue();
+        assertThat(TabChannel.PICKUP.isOffPremises()).isTrue();
+        assertThat(TabChannel.COUNTER.isOffPremises()).isFalse();
     }
 }

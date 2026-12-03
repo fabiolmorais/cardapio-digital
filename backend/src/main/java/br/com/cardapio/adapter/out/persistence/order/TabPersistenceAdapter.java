@@ -13,6 +13,7 @@ import br.com.cardapio.domain.call.model.PaymentMethod;
 import br.com.cardapio.domain.floor.model.DiningTableId;
 import br.com.cardapio.domain.order.model.CounterGuest;
 import br.com.cardapio.domain.order.model.Tab;
+import br.com.cardapio.domain.order.model.TabChannel;
 import br.com.cardapio.domain.order.model.TabId;
 import br.com.cardapio.domain.order.model.TabPeriod;
 import br.com.cardapio.domain.order.model.TabStatus;
@@ -132,7 +133,7 @@ class TabPersistenceAdapter implements TabPort {
                 e.getServicePercent() == null ? null : new ServiceCharge(e.getServicePercent(), e.getServiceAccepted(),
                         e.getServiceCustomCents() == null ? null : Money.ofCents(e.getServiceCustomCents())),
                 e.getServiceCents() == null ? null : Money.ofCents(e.getServiceCents()),
-                e.isAtCounter(), e.getCustomerName() == null ? null
+                TabChannel.valueOf(e.getChannel()), e.getCustomerName() == null ? null
                         : new CounterGuest(e.getCustomerName(), e.getCardNumber()));
     }
 
@@ -162,7 +163,7 @@ class TabPersistenceAdapter implements TabPort {
     public boolean saveMoved(Tab t) {
         try {
             return tabs.saveMoved(t.id().value(), t.establishmentId().value(), t.tableId().value(), t.openedAt(),
-                    t.atCounter()) == 1;
+                    t.channel().name()) == 1;
         } catch (DataIntegrityViolationException e) {
             // A mesa nova acabou de ganhar uma comanda aberta: o índice "uma aberta por mesa" recusou.
             return false;

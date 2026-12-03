@@ -21,7 +21,8 @@ public record ProductDetails(
         Money promoPrice,
         boolean featured,
         boolean aLaCarte,
-        Integer serves
+        Integer serves,
+        boolean availableForDelivery
 ) {
 
     public static final int NAME_MAX = 80;
@@ -52,6 +53,12 @@ public record ProductDetails(
     }
 
     /** Sem informar quantas pessoas o prato serve. */
+    /** Disponível no delivery, como é o padrão (ADR 0016). */
+    public ProductDetails(String name, String description, Money price, Money promoPrice, boolean featured,
+                          boolean aLaCarte, Integer serves) {
+        this(name, description, price, promoPrice, featured, aLaCarte, serves, true);
+    }
+
     public ProductDetails(String name, String description, Money price, Money promoPrice, boolean featured,
                           boolean aLaCarte) {
         this(name, description, price, promoPrice, featured, aLaCarte, null);

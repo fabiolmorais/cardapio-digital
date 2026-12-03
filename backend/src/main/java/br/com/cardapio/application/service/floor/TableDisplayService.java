@@ -58,8 +58,8 @@ public class TableDisplayService implements RenderTableDisplayUseCase, RenderSec
     @Override
     @Transactional(readOnly = true)
     public RenderedFile render(EstablishmentId establishmentId, DiningTableId tableId, DisplayFormat format) {
-        // O balcão não tem QR Code (ADR 0015).
-        DiningTable table = tables.find(establishmentId, tableId).filter(t -> !t.isCounter())
+        // Só a mesa tem QR Code: o balcão (ADR 0015), o delivery e a retirada (ADR 0016), não.
+        DiningTable table = tables.find(establishmentId, tableId).filter(t -> t.kind().isTable())
                 .orElseThrow(TableNotFoundException::new);
         DisplayContent content = content(printedBrand(establishmentId, format == DisplayFormat.PDF), table);
         byte[] bytes = switch (format) {
@@ -79,7 +79,7 @@ public class TableDisplayService implements RenderTableDisplayUseCase, RenderSec
         PrintedBrand brand = printedBrand(establishmentId, true);
         List<DisplayContent> displays = tables.findAll(establishmentId, sectorId, ALL_TABLES).content().stream()
                 .filter(DiningTable::active)
-                .filter(table -> !table.isCounter())
+                .filter(table -> table.kind().isTable())
                 .map(table -> content(brand, table))
                 .toList();
         if (displays.isEmpty()) {

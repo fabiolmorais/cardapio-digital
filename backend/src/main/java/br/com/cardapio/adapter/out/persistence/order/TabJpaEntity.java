@@ -53,8 +53,9 @@ class TabJpaEntity extends EstablishmentScopedEntity {
     @Column(name = "service_cents")
     private Long serviceCents;
 
-    @Column(name = "at_counter", nullable = false)
-    private boolean atCounter;
+    /** TABLE, COUNTER, DELIVERY ou PICKUP (ADR 0016). O at_counter antigo não é mais lido. */
+    @Column(nullable = false)
+    private String channel;
 
     @Column(name = "customer_name")
     private String customerName;
@@ -77,7 +78,7 @@ class TabJpaEntity extends EstablishmentScopedEntity {
     Boolean getServiceAccepted() { return serviceAccepted; }
     Long getServiceCustomCents() { return serviceCustomCents; }
     Long getServiceCents() { return serviceCents; }
-    boolean isAtCounter() { return atCounter; }
+    String getChannel() { return channel; }
     String getCustomerName() { return customerName; }
     String getCardNumber() { return cardNumber; }
 }

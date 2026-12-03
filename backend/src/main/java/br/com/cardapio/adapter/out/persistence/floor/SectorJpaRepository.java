@@ -21,30 +21,38 @@ interface SectorJpaRepository extends JpaRepository<SectorJpaEntity, UUID> {
                    (SELECT count(t) FROM DiningTableJpaEntity t
                      WHERE t.sectorId = s.id AND t.active = true) AS activeTables
               FROM SectorJpaEntity s
-             WHERE s.establishmentId = :establishmentId
+             WHERE s.establishmentId = :establishmentId AND s.kind = 'FLOOR'
                AND (s.active = true OR :includeInactive = true)
              ORDER BY s.active DESC, s.position, s.id
             """,
             countQuery = """
             SELECT count(s) FROM SectorJpaEntity s
-             WHERE s.establishmentId = :establishmentId AND (s.active = true OR :includeInactive = true)
+             WHERE s.establishmentId = :establishmentId AND s.kind = 'FLOOR'
+               AND (s.active = true OR :includeInactive = true)
             """)
     Page<SectorRow> findAll(@Param("establishmentId") UUID establishmentId,
                             @Param("includeInactive") boolean includeInactive, Pageable pageable);
 
-    Optional<SectorJpaEntity> findByIdAndEstablishmentId(UUID id, UUID establishmentId);
+    /** Só os setores do salão: o setor Delivery, criado pelo sistema, não se edita (ADR 0016). */
+    @Query("""
+            SELECT s FROM SectorJpaEntity s
+             WHERE s.id = :id AND s.establishmentId = :establishmentId AND s.kind = 'FLOOR'
+            """)
+    Optional<SectorJpaEntity> findByIdAndEstablishmentId(@Param("id") UUID id,
+                                                         @Param("establishmentId") UUID establishmentId);
 
     /** exceptId nunca é nulo: quem chama passa um UUID que não existe quando não há o que excluir. */
     @Query("""
             SELECT count(s) > 0 FROM SectorJpaEntity s
              WHERE s.establishmentId = :establishmentId
-               AND s.active = true
+               AND s.active = true AND s.kind = 'FLOOR'
                AND lower(s.name) = lower(:name)
                AND s.id <> :exceptId
             """)
     boolean activeNameExists(@Param("establishmentId") UUID establishmentId, @Param("name") String name,
                              @Param("exceptId") UUID exceptId);
 
-    @Query("SELECT coalesce(max(s.position) + 1, 0) FROM SectorJpaEntity s WHERE s.establishmentId = :establishmentId")
+    @Query("SELECT coalesce(max(s.position) + 1, 0) FROM SectorJpaEntity s WHERE s.establishmentId = :establishmentId"
+            + " AND s.kind = 'FLOOR'")
     int nextPosition(@Param("establishmentId") UUID establishmentId);
 }

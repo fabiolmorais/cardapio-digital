@@ -16,6 +16,7 @@ import br.com.cardapio.domain.call.event.CallChanged;
 import br.com.cardapio.domain.call.model.Call;
 import br.com.cardapio.domain.call.model.CallType;
 import br.com.cardapio.domain.floor.exception.CounterNotAllowedException;
+import br.com.cardapio.domain.floor.exception.OffPremisesPlaceException;
 import br.com.cardapio.domain.floor.exception.TableNotFoundException;
 import br.com.cardapio.domain.floor.model.DiningTable;
 import br.com.cardapio.domain.order.model.Tab;
@@ -71,6 +72,9 @@ public class ActivateRodizioService implements ActivateRodizioUseCase {
         // O rodízio é por pessoas na mesa: não abre no balcão (ADR 0015).
         if (table.isCounter()) {
             throw new CounterNotAllowedException("O rodízio não abre no balcão");
+        }
+        if (table.isOffPremises()) {
+            throw new OffPremisesPlaceException("O rodízio não abre no delivery nem na retirada");
         }
         Rodizio rodizio = rodizios.find(establishmentId, command.rodizioId()).filter(Rodizio::active)
                 .orElseThrow(RodizioNotFoundException::new);

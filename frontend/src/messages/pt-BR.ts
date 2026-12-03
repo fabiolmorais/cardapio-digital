@@ -868,7 +868,8 @@ export const messages = {
   },
   deliverySettings: {
     title: "Delivery",
-    subtitle: "Pedidos pelo link do cardápio, para retirar no restaurante. A entrega com o motoboy chega na próxima etapa.",
+    subtitle:
+      "Pedidos pelo link do cardápio, para retirar no restaurante. A entrega com o motoboy chega na próxima etapa.",
     loading: "Carregando o delivery…",
     loadError: "Não foi possível carregar o delivery. Tente de novo.",
     error: "Não foi possível salvar. Tente de novo.",
@@ -1581,6 +1582,9 @@ export const messages = {
       aLaCarteTitle: "Aparece no cardápio à la carte",
       aLaCarteText: "Desligue para um produto só do rodízio: ele fica só na aba Rodízio, sem preço.",
       onlyRodizio: "Só no rodízio",
+      forDeliveryTitle: "Disponível no delivery",
+      forDeliveryText:
+        "Desligue o que não viaja bem: some do cardápio de delivery e retirada, e o salão continua vendendo.",
       save: "Salvar",
       create: "Criar produto",
       saving: "Salvando…",

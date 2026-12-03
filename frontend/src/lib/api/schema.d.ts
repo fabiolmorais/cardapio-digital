@@ -3176,6 +3176,8 @@ export interface components {
              * @example 2
              */
             serves?: number;
+            /** @description false: fora do cardápio de delivery (o que não viaja bem). Vazio: true */
+            availableForDelivery?: boolean;
         };
         /** @description Produto do cardápio. Preços em centavos */
         Product: {
@@ -3210,6 +3212,8 @@ export interface components {
              * @example 2
              */
             serves?: number;
+            /** @description false: fora do cardápio de delivery */
+            availableForDelivery: boolean;
             /**
              * Format: int32
              * @description Fotos da galeria; só na lista (null nos outros casos)
@@ -4014,7 +4018,7 @@ export interface components {
              * @description Mesa (padrão) ou balcão (ADR 0015): sem QR Code, várias comandas, fora do limite de mesas
              * @enum {string}
              */
-            kind?: "TABLE" | "COUNTER";
+            kind?: "TABLE" | "COUNTER" | "DELIVERY" | "PICKUP";
         };
         /** @description Mesa do salão */
         DiningTable: {
@@ -4041,7 +4045,7 @@ export interface components {
              * @description Mesa ou balcão (o balcão não tem QR Code)
              * @enum {string}
              */
-            kind: "TABLE" | "COUNTER";
+            kind: "TABLE" | "COUNTER" | "DELIVERY" | "PICKUP";
         };
         ActivateRodizioRequest: {
             /** Format: uuid */
@@ -6865,7 +6869,7 @@ export interface components {
              * @description Mesa ou balcão; no balcão, o total e os itens a caminho somam as comandas abertas dele
              * @enum {string}
              */
-            kind: "TABLE" | "COUNTER";
+            kind: "TABLE" | "COUNTER" | "DELIVERY" | "PICKUP";
             /**
              * Format: int32
              * @description No balcão, quantas comandas abertas; zero na mesa

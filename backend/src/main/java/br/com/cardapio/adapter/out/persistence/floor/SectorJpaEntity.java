@@ -24,6 +24,13 @@ class SectorJpaEntity extends EstablishmentScopedEntity {
     @Column(nullable = false)
     private boolean active;
 
+    /**
+     * FLOOR (os setores do salão) ou DELIVERY (o setor do sistema, ADR 0016). Só para as consultas:
+     * o setor do salão grava o padrão do banco, e o do delivery é criado por SQL.
+     */
+    @Column(insertable = false, updatable = false)
+    private String kind;
+
     protected SectorJpaEntity() {
     }
 

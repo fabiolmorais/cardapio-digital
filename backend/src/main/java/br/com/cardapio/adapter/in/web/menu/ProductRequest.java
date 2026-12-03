@@ -30,10 +30,13 @@ record ProductRequest(
         @Schema(description = "false: só do rodízio (fora do cardápio à la carte). Vazio: true")
         Boolean aLaCarte,
         @Schema(description = "Quantas pessoas o prato serve (1 a 20). Vazio: não informado", example = "2")
-        @Min(1) @Max(20) Integer serves
+        @Min(1) @Max(20) Integer serves,
+        @Schema(description = "false: fora do cardápio de delivery (o que não viaja bem). Vazio: true")
+        Boolean availableForDelivery
 ) {
     ProductForm toForm() {
         return new ProductForm(new MenuCategoryId(categoryId), name, description, priceCents, promoPriceCents,
-                featured, available, aLaCarte == null || aLaCarte, serves);
+                featured, available, aLaCarte == null || aLaCarte, serves,
+                availableForDelivery == null || availableForDelivery);
     }
 }

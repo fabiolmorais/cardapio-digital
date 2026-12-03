@@ -129,7 +129,7 @@ class PhoneRodizioReportPersistenceAdapter implements PhoneRodizioReportPort {
                         WITH tabs AS (
                             -- O balcão nunca tem QR (ADR 0015): as comandas dele ficam fora do funil.
                             SELECT t.id FROM tab t
-                            WHERE t.establishment_id = :establishmentId AND t.status = 'CLOSED' AND NOT t.at_counter
+                            WHERE t.establishment_id = :establishmentId AND t.status = 'CLOSED' AND t.channel = 'TABLE'
                               AND t.closed_at >= :start AND t.closed_at < :end
                               AND""" + inSector("t.table_id", sector) + """
                         ), scanned AS (

@@ -51,9 +51,10 @@ public class GetStaffOrderSheetService implements GetStaffOrderSheetUseCase {
     @Transactional(readOnly = true)
     public StaffOrderSheet get(EstablishmentId establishmentId, DiningTableId tableId) {
         Instant now = clock.instant();
-        // O balcão (ADR 0015) lança pela comanda de cada cliente, não pelo lugar.
+        // O balcão (ADR 0015) lança pela comanda de cada cliente, não pelo lugar; o delivery e a
+        // retirada (ADR 0016) não recebem pedido do garçom.
         DiningTable table = tables.find(establishmentId, tableId).filter(DiningTable::active)
-                .filter(found -> !found.isCounter())
+                .filter(found -> found.kind().isTable())
                 .orElseThrow(TableNotFoundException::new);
         boolean enabled = settings.find(establishmentId)
                 .orElseGet(() -> OrderSettings.defaults(establishmentId, now)).staffOrderingEnabled();

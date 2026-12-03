@@ -23,6 +23,8 @@ import java.util.Objects;
  *                      fechou sem nada a cobrar
  * @param service       a taxa de serviço oferecida à mesa (RF39); null se não foi oferecida
  * @param serviceCharged a taxa cobrada, gravada ao fechar (fora do total); null enquanto aberta
+ * @param channel       por onde a comanda chegou: mesa, balcão, delivery ou retirada (ADR 0016)
+ * @param guest         o nome (e o cartão) do cliente do balcão; continua se a comanda vai para uma mesa
  */
 public record Tab(
         TabId id,
@@ -36,7 +38,7 @@ public record Tab(
         PaymentMethod paymentMethod,
         ServiceCharge service,
         Money serviceCharged,
-        boolean atCounter,
+        TabChannel channel,
         CounterGuest guest
 ) {
 
@@ -46,14 +48,15 @@ public record Tab(
         Objects.requireNonNull(tableId);
         Objects.requireNonNull(status);
         Objects.requireNonNull(openedAt);
-        if (atCounter && guest == null) {
+        Objects.requireNonNull(channel);
+        if (channel == TabChannel.COUNTER && guest == null) {
             throw new IllegalArgumentException("a comanda do balcão precisa do nome do cliente");
         }
     }
 
     public static Tab open(EstablishmentId establishmentId, DiningTableId tableId, Instant now) {
         return new Tab(TabId.newId(), establishmentId, tableId, TabStatus.OPEN, now, null, null, null, null, null,
-                null, false, null);
+                null, TabChannel.TABLE, null);
     }
 
     /**
@@ -63,7 +66,12 @@ public record Tab(
     public static Tab openAtCounter(EstablishmentId establishmentId, DiningTableId counterId, CounterGuest guest,
                                     Instant now) {
         return new Tab(TabId.newId(), establishmentId, counterId, TabStatus.OPEN, now, null, null, null, null, null,
-                null, true, Objects.requireNonNull(guest));
+                null, TabChannel.COUNTER, Objects.requireNonNull(guest));
+    }
+
+    /** A comanda está no balcão (ADR 0015). */
+    public boolean atCounter() {
+        return channel == TabChannel.COUNTER;
     }
 
     /** Corrige o nome ou o cartão do cliente, com a comanda aberta. */
@@ -71,17 +79,17 @@ public record Tab(
         if (!status.isOpen()) {
             throw new TabStateException("Esta comanda já foi fechada");
         }
-        if (!atCounter && guest == null) {
+        if (!atCounter() && guest == null) {
             throw new TabStateException("Só a comanda do balcão tem o nome do cliente");
         }
         return new Tab(id, establishmentId, tableId, status, openedAt, closedAt, closedBy, total, paymentMethod,
-                service, serviceCharged, atCounter, Objects.requireNonNull(newGuest));
+                service, serviceCharged, channel, Objects.requireNonNull(newGuest));
     }
 
     /** O mesmo lugar e a mesma comanda, fora do balcão (foi para uma mesa); o nome continua. */
     public Tab atTable(DiningTableId table, Instant openedSince) {
         return new Tab(id, establishmentId, table, status, openedSince, closedAt, closedBy, total, paymentMethod,
-                service, serviceCharged, false, guest);
+                service, serviceCharged, TabChannel.TABLE, guest);
     }
 
     /**
@@ -127,7 +135,7 @@ public record Tab(
     /** A mesma comanda com esta taxa (null: sem taxa). */
     public Tab withService(ServiceCharge newService) {
         return new Tab(id, establishmentId, tableId, status, openedAt, closedAt, closedBy, total, paymentMethod,
-                newService, serviceCharged, atCounter, guest);
+                newService, serviceCharged, channel, guest);
     }
 
     /**
@@ -197,6 +205,6 @@ public record Tab(
             main = payments.getLast().method();
         }
         return new Closing(new Tab(id, establishmentId, tableId, TabStatus.CLOSED, openedAt, now, by,
-                balance.total(), main, service, service == null ? null : balance.service(), atCounter, guest), last);
+                balance.total(), main, service, service == null ? null : balance.service(), channel, guest), last);
     }
 }
