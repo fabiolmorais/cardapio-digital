@@ -70,8 +70,8 @@ interface OrderItemJpaRepository extends JpaRepository<OrderItemJpaEntity, UUID>
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.KitchenItemRow(
                        i, o.number, o.tableId, t.label, s.name,
-                       CASE WHEN tb.atCounter = true THEN tb.customerName ELSE NULL END,
-                       CASE WHEN tb.atCounter = true THEN tb.cardNumber ELSE NULL END)
+                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
               JOIN TabJpaEntity tb ON tb.id = o.tabId
@@ -96,8 +96,8 @@ interface OrderItemJpaRepository extends JpaRepository<OrderItemJpaEntity, UUID>
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.KitchenItemRow(
                        i, o.number, o.tableId, t.label, s.name,
-                       CASE WHEN tb.atCounter = true THEN tb.customerName ELSE NULL END,
-                       CASE WHEN tb.atCounter = true THEN tb.cardNumber ELSE NULL END)
+                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
               JOIN TabJpaEntity tb ON tb.id = o.tabId

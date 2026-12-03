@@ -17,6 +17,7 @@ import br.com.cardapio.application.port.out.rodizio.TabRodizioPort;
 import br.com.cardapio.application.service.plan.PlanAllowances;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.floor.exception.CounterNotAllowedException;
+import br.com.cardapio.domain.floor.exception.OffPremisesPlaceException;
 import br.com.cardapio.domain.floor.exception.TableNotFoundException;
 import br.com.cardapio.domain.floor.model.DiningTable;
 import br.com.cardapio.domain.floor.model.DiningTableId;
@@ -91,6 +92,10 @@ public class PlaceStaffOrderService implements PlaceStaffOrderUseCase {
         DiningTableId tableId = table.id();
         if (counterTab == null && table.isCounter()) {
             throw new CounterNotAllowedException("No balcão, escolha a comanda do cliente");
+        }
+        // O pedido de delivery e de retirada é do cliente (ADR 0016), não do garçom.
+        if (table.isOffPremises()) {
+            throw new OffPremisesPlaceException("O delivery e a retirada não recebem pedido do garçom");
         }
         PlanAllowances.requireServing(subscriptions, establishmentId, now);
         // No balcão, a equipe sempre lança: sem isso, o balcão não funciona. Na mesa, vale a opção.

@@ -1,6 +1,7 @@
 package br.com.cardapio.domain.floor.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
+import br.com.cardapio.domain.floor.exception.OffPremisesPlaceException;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,5 +74,29 @@ class DiningTableTest {
         assertThatThrownBy(() -> new TableToken("curto")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new TableToken("tem espaço e é longo o bastante")).isInstanceOf(IllegalArgumentException.class);
         assertThat(TOKEN.toString()).doesNotContain(TOKEN.value());
+    }
+
+    @Test
+    void theDeliveryAndPickupPlacesAreSystemPlacesWithoutAQrCode() {
+        DiningTable pickup = DiningTable.createOffPremises(sakura, salao, "Retirada", TableKind.PICKUP, TOKEN, NOW);
+
+        assertThat(pickup.isOffPremises()).isTrue();
+        assertThat(pickup.isCounter()).isFalse();
+        assertThat(pickup.kind().isTable()).isFalse();
+        assertThat(pickup.label()).isEqualTo("Retirada");
+        assertThatThrownBy(() -> pickup.rotateToken(new TableToken("outro-token-da-mesa-000002"), NOW))
+                .isInstanceOf(OffPremisesPlaceException.class);
+        // Só o delivery e a retirada nascem por aqui.
+        assertThatThrownBy(() -> DiningTable.createOffPremises(sakura, salao, "Mesa", TableKind.TABLE, TOKEN, NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void onlyTheTableHasAQrCodeAndOneTabAtATime() {
+        assertThat(TableKind.TABLE.isTable()).isTrue();
+        assertThat(TableKind.COUNTER.isTable()).isFalse();
+        assertThat(TableKind.DELIVERY.isOffPremises()).isTrue();
+        assertThat(TableKind.PICKUP.isOffPremises()).isTrue();
+        assertThat(TableKind.COUNTER.isOffPremises()).isFalse();
     }
 }

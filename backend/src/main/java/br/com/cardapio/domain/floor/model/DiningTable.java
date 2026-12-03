@@ -1,6 +1,7 @@
 package br.com.cardapio.domain.floor.model;
 
 import br.com.cardapio.domain.floor.exception.CounterNotAllowedException;
+import br.com.cardapio.domain.floor.exception.OffPremisesPlaceException;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
 
@@ -34,7 +35,7 @@ public record DiningTable(
         Objects.requireNonNull(token);
         Objects.requireNonNull(tokenIssuedAt);
         Objects.requireNonNull(kind);
-        label = kind.isCounter() ? validCounterName(label) : validLabel(label);
+        label = kind.isTable() ? validLabel(label) : validCounterName(label);
     }
 
     public static DiningTable create(EstablishmentId establishmentId, SectorId sectorId, String label,
@@ -53,8 +54,25 @@ public record DiningTable(
                 TableKind.COUNTER);
     }
 
+    /**
+     * O lugar Delivery ou Retirada (ADR 0016), criado pelo sistema quando o restaurante liga o
+     * delivery. Como no balcão, o token existe mas nunca é mostrado.
+     */
+    public static DiningTable createOffPremises(EstablishmentId establishmentId, SectorId sectorId, String name,
+                                                TableKind kind, TableToken token, Instant now) {
+        if (!kind.isOffPremises()) {
+            throw new IllegalArgumentException("só o delivery e a retirada são lugares do sistema");
+        }
+        return new DiningTable(DiningTableId.newId(), establishmentId, sectorId, name, token, now, true, kind);
+    }
+
     public boolean isCounter() {
         return kind.isCounter();
+    }
+
+    /** Delivery ou retirada: não se edita, não tem QR Code e não recebe pedido do garçom. */
+    public boolean isOffPremises() {
+        return kind.isOffPremises();
     }
 
     public DiningTable relabel(String newLabel) {
@@ -78,6 +96,9 @@ public record DiningTable(
     public DiningTable rotateToken(TableToken newToken, Instant now) {
         if (isCounter()) {
             throw new CounterNotAllowedException("O balcão não tem QR Code");
+        }
+        if (isOffPremises()) {
+            throw new OffPremisesPlaceException("O delivery e a retirada não têm QR Code");
         }
         return new DiningTable(id, establishmentId, sectorId, label, Objects.requireNonNull(newToken), now, active,
                 kind);

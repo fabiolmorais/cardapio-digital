@@ -17,7 +17,7 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
     @Query("""
             SELECT t FROM TabJpaEntity t
              WHERE t.establishmentId = :establishmentId AND t.tableId = :tableId AND t.status IN ('OPEN', 'CLOSING')
-               AND t.atCounter = false
+               AND t.channel = 'TABLE'
             """)
     Optional<TabJpaEntity> findOpen(@Param("establishmentId") UUID establishmentId, @Param("tableId") UUID tableId);
 
@@ -34,7 +34,7 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
     @Query(nativeQuery = true, value = """
             INSERT INTO tab (id, establishment_id, table_id, status, opened_at)
             VALUES (:id, :establishmentId, :tableId, 'OPEN', :openedAt)
-            ON CONFLICT (table_id) WHERE status IN ('OPEN', 'CLOSING') AND NOT at_counter DO NOTHING
+            ON CONFLICT (table_id) WHERE status IN ('OPEN', 'CLOSING') AND channel = 'TABLE' DO NOTHING
             """)
     int insertIfNoneOpen(@Param("id") UUID id, @Param("establishmentId") UUID establishmentId,
                          @Param("tableId") UUID tableId, @Param("openedAt") Instant openedAt);
@@ -96,7 +96,7 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
                 UNION ALL
                 SELECT o.placed_by AS who, o.created_at AS at FROM customer_order o
                   JOIN tab t ON t.id = o.tab_id
-                 WHERE o.establishment_id = :establishmentId AND o.tab_id = :tabId AND t.at_counter
+                 WHERE o.establishment_id = :establishmentId AND o.tab_id = :tabId AND t.channel = 'COUNTER'
                    AND o.placed_by IS NOT NULL
             ) served
              GROUP BY who
@@ -151,14 +151,14 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
               LEFT JOIN OrderJpaEntity o ON o.tabId = t.id
               LEFT JOIN OrderItemJpaEntity i ON i.orderId = o.id
              WHERE t.establishmentId = :establishmentId AND t.status IN ('OPEN', 'CLOSING')
-               AND t.atCounter = true AND t.tableId = :counterId
+               AND t.channel = 'COUNTER' AND t.tableId = :counterId
              GROUP BY t, d.label, s.name
              ORDER BY t.openedAt, t.id
             """,
             countQuery = """
             SELECT count(t) FROM TabJpaEntity t
              WHERE t.establishmentId = :establishmentId AND t.status IN ('OPEN', 'CLOSING')
-               AND t.atCounter = true AND t.tableId = :counterId
+               AND t.channel = 'COUNTER' AND t.tableId = :counterId
             """)
     Page<OpenTabRow> findOpenAtCounter(@Param("establishmentId") UUID establishmentId,
                                        @Param("counterId") UUID counterId, Pageable pageable);
@@ -204,18 +204,18 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
     /** A comanda na mesa nova (e a abertura, na junção). Só se ainda estiver aberta: 1 linha ou 0. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(nativeQuery = true, value = """
-            UPDATE tab SET table_id = :tableId, opened_at = :openedAt, at_counter = :atCounter
+            UPDATE tab SET table_id = :tableId, opened_at = :openedAt, channel = :channel
              WHERE id = :id AND establishment_id = :establishmentId AND status IN ('OPEN', 'CLOSING')
             """)
     int saveMoved(@Param("id") UUID id, @Param("establishmentId") UUID establishmentId,
                   @Param("tableId") UUID tableId, @Param("openedAt") Instant openedAt,
-                  @Param("atCounter") boolean atCounter);
+                  @Param("channel") String channel);
 
     /** A comanda do balcão, já com o nome (e o cartão); o índice do cartão recusa um cartão em uso. */
     @Modifying
     @Query(nativeQuery = true, value = """
-            INSERT INTO tab (id, establishment_id, table_id, status, opened_at, at_counter, customer_name, card_number)
-            VALUES (:id, :establishmentId, :tableId, 'OPEN', :openedAt, TRUE, :name, :card)
+            INSERT INTO tab (id, establishment_id, table_id, status, opened_at, channel, customer_name, card_number)
+            VALUES (:id, :establishmentId, :tableId, 'OPEN', :openedAt, 'COUNTER', :name, :card)
             """)
     int insertAtCounter(@Param("id") UUID id, @Param("establishmentId") UUID establishmentId,
                         @Param("tableId") UUID tableId, @Param("openedAt") Instant openedAt,

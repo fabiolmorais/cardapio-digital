@@ -49,12 +49,15 @@ class ProductJpaEntity extends EstablishmentScopedEntity {
     /** Integer (e não int): null quando o dono não informa. */
     private Integer serves;
 
+    @Column(name = "available_for_delivery", nullable = false)
+    private boolean availableForDelivery;
+
     protected ProductJpaEntity() {
     }
 
     ProductJpaEntity(UUID id, UUID establishmentId, UUID categoryId, String name, String description, long priceCents,
                      Long promoPriceCents, boolean featured, boolean available, int position, boolean active,
-                     boolean aLaCarte, Integer serves) {
+                     boolean aLaCarte, Integer serves, boolean availableForDelivery) {
         super(establishmentId);
         this.id = id;
         this.categoryId = categoryId;
@@ -68,6 +71,7 @@ class ProductJpaEntity extends EstablishmentScopedEntity {
         this.active = active;
         this.aLaCarte = aLaCarte;
         this.serves = serves;
+        this.availableForDelivery = availableForDelivery;
     }
 
     UUID getId() { return id; }
@@ -82,4 +86,5 @@ class ProductJpaEntity extends EstablishmentScopedEntity {
     boolean isActive() { return active; }
     boolean isALaCarte() { return aLaCarte; }
     Integer getServes() { return serves; }
+    boolean isAvailableForDelivery() { return availableForDelivery; }
 }

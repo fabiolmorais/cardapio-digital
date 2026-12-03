@@ -8,6 +8,7 @@ import br.com.cardapio.application.port.out.floor.SectorPort;
 import br.com.cardapio.application.port.out.plan.SubscriptionPort;
 import br.com.cardapio.application.port.out.security.RandomTokenGenerator;
 import br.com.cardapio.application.service.plan.PlanAllowances;
+import br.com.cardapio.domain.floor.exception.OffPremisesPlaceException;
 import br.com.cardapio.domain.floor.exception.SectorNotFoundException;
 import br.com.cardapio.domain.floor.exception.TableLabelTakenException;
 import br.com.cardapio.domain.floor.model.DiningTable;
@@ -43,6 +44,10 @@ public class CreateTableService implements CreateTableUseCase {
                 .filter(Sector::active)
                 .orElseThrow(SectorNotFoundException::new);
 
+        // O delivery e a retirada (ADR 0016) nascem sozinhos, quando o restaurante liga o delivery.
+        if (command.kind().isOffPremises()) {
+            throw new OffPremisesPlaceException("O delivery e a retirada são criados sozinhos, ao ligar o delivery");
+        }
         // O balcão (ADR 0015) também tem um token (a coluna é obrigatória), mas ele nunca vira QR Code.
         TableToken token = new TableToken(tokens.generate());
         DiningTable table = command.kind().isCounter()

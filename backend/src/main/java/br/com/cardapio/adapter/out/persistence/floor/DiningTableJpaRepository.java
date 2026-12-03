@@ -20,16 +20,20 @@ interface DiningTableJpaRepository extends JpaRepository<DiningTableJpaEntity, U
      */
     String ORDER = " ORDER BY t.active DESC, length(t.label), lower(t.label), t.id";
 
-    @Query(value = "SELECT t FROM DiningTableJpaEntity t WHERE t.establishmentId = :establishmentId" + ORDER,
-            countQuery = "SELECT count(t) FROM DiningTableJpaEntity t WHERE t.establishmentId = :establishmentId")
+    /** Os lugares do salão (mesas e balcões): o delivery e a retirada ficam fora de Mesas e QR Codes. */
+    String ON_FLOOR = " AND t.kind IN ('TABLE', 'COUNTER')";
+
+    @Query(value = "SELECT t FROM DiningTableJpaEntity t WHERE t.establishmentId = :establishmentId" + ON_FLOOR + ORDER,
+            countQuery = "SELECT count(t) FROM DiningTableJpaEntity t WHERE t.establishmentId = :establishmentId"
+                    + ON_FLOOR)
     Page<DiningTableJpaEntity> findAll(@Param("establishmentId") UUID establishmentId, Pageable pageable);
 
     @Query(value = """
             SELECT t FROM DiningTableJpaEntity t
-             WHERE t.establishmentId = :establishmentId AND t.sectorId = :sectorId""" + ORDER,
+             WHERE t.establishmentId = :establishmentId AND t.sectorId = :sectorId""" + ON_FLOOR + ORDER,
             countQuery = """
             SELECT count(t) FROM DiningTableJpaEntity t
-             WHERE t.establishmentId = :establishmentId AND t.sectorId = :sectorId""")
+             WHERE t.establishmentId = :establishmentId AND t.sectorId = :sectorId""" + ON_FLOOR)
     Page<DiningTableJpaEntity> findBySector(@Param("establishmentId") UUID establishmentId,
                                             @Param("sectorId") UUID sectorId, Pageable pageable);
 
@@ -46,6 +50,7 @@ interface DiningTableJpaRepository extends JpaRepository<DiningTableJpaEntity, U
              WHERE t.establishmentId = :establishmentId
                AND lower(t.label) = lower(:label)
                AND t.id <> :exceptId
+               AND t.kind IN ('TABLE', 'COUNTER')
             """)
     boolean labelExists(@Param("establishmentId") UUID establishmentId, @Param("label") String label,
                         @Param("exceptId") UUID exceptId);
@@ -63,7 +68,7 @@ interface DiningTableJpaRepository extends JpaRepository<DiningTableJpaEntity, U
     @Query(value = """
             SELECT t.id AS tableId,
                    EXISTS (SELECT 1 FROM tab b WHERE b.table_id = t.id AND b.status IN ('OPEN', 'CLOSING')
-                              AND NOT b.at_counter) AS tabOpen,
+                              AND b.channel = 'TABLE') AS tabOpen,
                    (EXISTS (SELECT 1 FROM call c WHERE c.table_id = t.id AND c.type = 'BILL'
                                 AND c.status IN ('PENDING', 'IN_PROGRESS'))
                     OR EXISTS (SELECT 1 FROM tab b WHERE b.table_id = t.id AND b.status = 'CLOSING')) AS billRequested,
@@ -98,22 +103,23 @@ interface DiningTableJpaRepository extends JpaRepository<DiningTableJpaEntity, U
                               JOIN tab_rodizio_guest g ON g.tab_rodizio_id = r.id
                              WHERE r.tab_id = t.id), 0) AS rodizioPeople,
                    (SELECT count(*) FROM tab ct
-                     WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.at_counter) AS counterTabs,
+                     WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.channel = 'COUNTER') AS counterTabs,
                    COALESCE((SELECT sum(i.unit_price_cents * i.quantity) FROM tab ct
                               JOIN customer_order o ON o.tab_id = ct.id
                               JOIN order_item i ON i.order_id = o.id
-                             WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.at_counter
+                             WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.channel = 'COUNTER'
                                AND i.status <> 'CANCELED'), 0) AS counterTotalCents,
                    (SELECT count(*) FROM tab ct
                       JOIN customer_order o ON o.tab_id = ct.id
                       JOIN order_item i ON i.order_id = o.id
-                     WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.at_counter
+                     WHERE ct.table_id = d.id AND ct.status IN ('OPEN', 'CLOSING') AND ct.channel = 'COUNTER'
                        AND i.status IN ('PENDING', 'PREPARING', 'READY')) AS counterItemsOnTheWay
               FROM dining_table d
               JOIN sector s ON s.id = d.sector_id
               -- A comanda da mesa (no balcão são várias, contadas acima: ADR 0015).
-              LEFT JOIN tab t ON t.table_id = d.id AND t.status IN ('OPEN', 'CLOSING') AND NOT t.at_counter
+              LEFT JOIN tab t ON t.table_id = d.id AND t.status IN ('OPEN', 'CLOSING') AND t.channel = 'TABLE'
              WHERE d.establishment_id = :establishmentId AND d.active AND s.active
+               AND d.kind IN ('TABLE', 'COUNTER')
              ORDER BY s.position, s.name, length(d.label), d.label
             """, nativeQuery = true)
     List<LiveTableRow> findLive(@Param("establishmentId") UUID establishmentId, @Param("now") Instant now);

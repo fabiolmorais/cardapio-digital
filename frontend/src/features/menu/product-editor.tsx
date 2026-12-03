@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { fetchRodizios, setProductRodizios } from "@/features/rodizio/rodizio-api";
+import { DELIVERY_SETTINGS_KEY, fetchDeliverySettings } from "@/features/delivery/delivery-api";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ToggleRow } from "@/components/toggle-row";
@@ -155,6 +156,10 @@ function ProductForm({
   const [available, setAvailable] = useState(product?.available ?? true);
   const [featured, setFeatured] = useState(product?.featured ?? false);
   const [aLaCarte, setALaCarte] = useState(product?.aLaCarte ?? true);
+  const [forDelivery, setForDelivery] = useState(product?.availableForDelivery ?? true);
+  // A chave do delivery só aparece com o delivery ligado (ou se o produto já está fora dele).
+  const delivery = useQuery({ queryKey: DELIVERY_SETTINGS_KEY, queryFn: fetchDeliverySettings });
+  const showDelivery = delivery.data?.enabled === true || product?.availableForDelivery === false;
   // Quantas pessoas o prato serve: opcional ("" = não informar).
   const [serves, setServes] = useState(product?.serves != null ? String(product.serves) : "");
   // "Incluído no Rodízio X": uma chave por rodízio. Até a pessoa mexer, vale o que o cadastro diz.
@@ -227,6 +232,7 @@ function ProductForm({
       featured,
       available,
       aLaCarte,
+      availableForDelivery: forDelivery,
       // Sem a informação, o campo não vai: no PUT, isso apaga o que havia.
       ...(serves ? { serves: Number(serves) } : {}),
     });
@@ -363,6 +369,14 @@ function ProductForm({
             <ToggleRow title={t.availableTitle} text={t.availableText} checked={available} onChange={setAvailable} />
             <ToggleRow title={t.featuredTitle} text={t.featuredText} checked={featured} onChange={setFeatured} />
             <ToggleRow title={t.aLaCarteTitle} text={t.aLaCarteText} checked={aLaCarte} onChange={setALaCarte} />
+            {showDelivery && (
+              <ToggleRow
+                title={t.forDeliveryTitle}
+                text={t.forDeliveryText}
+                checked={forDelivery}
+                onChange={setForDelivery}
+              />
+            )}
             {(rodizios.data ?? []).map((rodizio) => (
               <ToggleRow
                 key={rodizio.id}

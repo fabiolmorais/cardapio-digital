@@ -2,6 +2,7 @@ package br.com.cardapio.config;
 
 import br.com.cardapio.application.port.in.delivery.GetDeliverySettingsUseCase;
 import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCase;
+import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.service.delivery.GetDeliverySettingsService;
 import br.com.cardapio.application.service.delivery.UpdateDeliverySettingsService;
@@ -975,8 +976,11 @@ class UseCaseConfig {
 
     @Bean
     UpdateDeliverySettingsUseCase updateDeliverySettingsUseCase(DeliverySettingsPort deliverySettingsPort,
+                                                                DeliveryPlacesPort deliveryPlacesPort,
+                                                                RandomTokenGenerator randomTokenGenerator,
                                                                 Clock clock) {
-        return new UpdateDeliverySettingsService(deliverySettingsPort, clock);
+        return new UpdateDeliverySettingsService(deliverySettingsPort, deliveryPlacesPort, randomTokenGenerator,
+                clock);
     }
 
     // A cozinha e a confirmação do garçom (Guia 19)

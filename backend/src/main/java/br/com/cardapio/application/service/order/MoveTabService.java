@@ -87,8 +87,12 @@ public class MoveTabService implements MoveTabUseCase {
             throw new TabMoveException("A Mesa " + to.label() + " está desativada. Escolha outra.");
         }
         // O destino é sempre uma mesa (ADR 0015): da mesa para o balcão e entre comandas do balcão, ainda não.
-        if (to.isCounter()) {
+        if (!to.kind().isTable()) {
             throw new TabMoveException("Escolha uma mesa: a comanda não vai para o balcão.");
+        }
+        // O pedido de delivery e de retirada (ADR 0016) não muda de lugar.
+        if (source.channel().isOffPremises()) {
+            throw new TabMoveException("O pedido de delivery ou de retirada não muda de mesa.");
         }
         if (source.tableId().equals(to.id())) {
             throw new TabMoveException("A comanda já está nesta mesa. Escolha outra.");

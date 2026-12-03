@@ -35,7 +35,9 @@ public class UpdateTableService implements UpdateTableUseCase {
     @Override
     @Transactional
     public TableSummary update(UpdateTableCommand command) {
+        // O delivery e a retirada (ADR 0016) não aparecem em Mesas e QR Codes: para cá, não existem.
         DiningTable table = tables.find(command.establishmentId(), command.tableId())
+                .filter(t -> !t.isOffPremises())
                 .orElseThrow(TableNotFoundException::new);
 
         if (command.label() != null) {

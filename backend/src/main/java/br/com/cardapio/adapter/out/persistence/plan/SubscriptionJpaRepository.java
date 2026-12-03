@@ -35,7 +35,8 @@ interface SubscriptionJpaRepository extends JpaRepository<SubscriptionJpaEntity,
             SELECT (SELECT count(*) FROM dining_table WHERE establishment_id = :establishmentId AND active
                        AND kind = 'TABLE') AS tables,
                    (SELECT count(*) FROM membership WHERE establishment_id = :establishmentId AND active) AS users,
-                   (SELECT count(*) FROM sector WHERE establishment_id = :establishmentId AND active) AS sectors
+                   (SELECT count(*) FROM sector WHERE establishment_id = :establishmentId AND active
+                       AND kind = 'FLOOR') AS sectors
             """)
     UsageRow usage(@Param("establishmentId") UUID establishmentId);
 
