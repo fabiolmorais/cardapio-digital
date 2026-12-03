@@ -32,10 +32,17 @@ enum RateLimitRule {
      */
     TABLE_EVENTS(Set.of("POST"), "/api/v1/public/tables/[^/]+/events"),
     /**
-     * O código do celular no delivery (ADR 0016): pedir e confirmar. Apertado, porque cada código é
-     * uma mensagem paga e o código tem só 6 números.
+     * O código do celular no delivery (ADR 0016): pedir e confirmar, começar o "Confirmar pelo WhatsApp"
+     * e abrir o link da resposta automática. Apertado, porque cada código é uma mensagem paga e o código
+     * tem só 6 números.
      */
-    DELIVERY_CODE(Set.of("POST"), "/api/v1/public/delivery/[^/]+/phone-codes(/confirm)?"),
+    DELIVERY_CODE(Set.of("POST"),
+            "/api/v1/public/delivery/[^/]+/(phone-codes(/confirm)?|whatsapp-confirmations|customer-links)"),
+    /**
+     * A tela do "Confirmar pelo WhatsApp" perguntando se a mensagem chegou: a cada 3 segundos, por até
+     * 10 minutos.
+     */
+    DELIVERY_POLL(Set.of("POST"), "/api/v1/public/delivery/[^/]+/whatsapp-confirmations/poll"),
     /** O que o cliente do delivery faz: enviar o pedido e "Não é você?". */
     DELIVERY_ACTIONS(Set.of("POST", "DELETE"), "/api/v1/public/delivery/[^/]+/(orders|customer)");
 

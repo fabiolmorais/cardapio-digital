@@ -53,6 +53,14 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
     }
 
     @Override
+    public Slug slugOf(EstablishmentId establishmentId) {
+        return new Slug(jdbc.sql("SELECT slug FROM establishment WHERE id = :id")
+                .param("id", establishmentId.value())
+                .query(String.class)
+                .single());
+    }
+
+    @Override
     public void insert(DeliveryOrder o) {
         // O pedido da comanda foi gravado pelo JPA na mesma transação: vai para o banco antes, senão a
         // chave estrangeira não o encontra.

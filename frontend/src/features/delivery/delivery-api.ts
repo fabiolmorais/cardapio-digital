@@ -27,6 +27,26 @@ export async function updateDeliverySettings(body: DeliverySettingsRequest): Pro
   throw failure(response, error);
 }
 
+export type WhatsApp = Schemas["WhatsApp"];
+export const WHATSAPP_KEY = ["whatsapp"] as const;
+
+export async function fetchWhatsApp(): Promise<WhatsApp> {
+  const { data } = await api.GET("/api/v1/whatsapp");
+  if (data) return data;
+  throw new Error(messages.deliverySettings.whatsapp.loadError);
+}
+
+export async function updateWhatsAppAutoReply(autoReply: boolean, replyText: string | null): Promise<WhatsApp> {
+  const { data, error, response } = await api.PUT("/api/v1/whatsapp/auto-reply", {
+    body: { autoReply, replyText: replyText ?? undefined },
+  });
+  if (data) return data;
+  const detail = (error as { detail?: unknown } | undefined)?.detail;
+  throw new Error(
+    response.status === 400 && typeof detail === "string" ? detail : messages.deliverySettings.whatsapp.error,
+  );
+}
+
 export type DeliveryBoard = Schemas["DeliveryBoard"];
 export type DeliveryBoardOrder = Schemas["DeliveryBoardOrder"];
 export type DeliveryBoardItem = Schemas["DeliveryBoardItem"];

@@ -6,6 +6,8 @@ import br.com.cardapio.application.port.out.account.EstablishmentTimeZonePort;
 import br.com.cardapio.application.port.out.brand.BrandPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
+import br.com.cardapio.application.port.out.whatsapp.WhatsAppAccountPort;
+import br.com.cardapio.domain.whatsapp.model.WhatsAppAccount;
 import br.com.cardapio.application.port.out.media.MediaStoragePort;
 import br.com.cardapio.application.port.out.menu.ProductPort;
 import br.com.cardapio.application.port.out.plan.SubscriptionPort;
@@ -44,12 +46,13 @@ public class GetStorefrontService implements GetStorefrontUseCase {
     private final SubscriptionPort subscriptions;
     private final ProductPort products;
     private final PublicMenuBuilder menus;
+    private final WhatsAppAccountPort whatsapp;
     private final Clock clock;
 
     public GetStorefrontService(StorefrontPort storefronts, DeliverySettingsPort settings, BrandPort brands,
                                 MediaStoragePort storage, EstablishmentTimeZonePort timeZones,
                                 SubscriptionPort subscriptions, ProductPort products, PublicMenuBuilder menus,
-                                Clock clock) {
+                                WhatsAppAccountPort whatsapp, Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.brands = brands;
@@ -58,6 +61,7 @@ public class GetStorefrontService implements GetStorefrontUseCase {
         this.subscriptions = subscriptions;
         this.products = products;
         this.menus = menus;
+        this.whatsapp = whatsapp;
         this.clock = clock;
     }
 
@@ -91,6 +95,7 @@ public class GetStorefrontService implements GetStorefrontUseCase {
         return new Storefront(brand.name(), brand.color(), brand.theme(), logo,
                 brand.instagram() == null ? null : brand.instagram().value(), open, closesAt,
                 rules.pickupAddress(), rules.prepMinutes(), rules.payOnPickup(), rules.payOnPickupKnownOnly(),
-                menus.build(establishmentId, aLaCarte), onlyInHouse);
+                menus.build(establishmentId, aLaCarte), onlyInHouse,
+                whatsapp.find(establishmentId).filter(WhatsAppAccount::isConnected).isPresent());
     }
 }

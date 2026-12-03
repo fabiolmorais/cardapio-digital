@@ -99,10 +99,23 @@ app:
       table-events: { requests: 3000, window: 10m }
       delivery-code: { requests: 20, window: 10m }
       delivery-actions: { requests: 60, window: 10m }
-  # As mensagens para o cliente do delivery (ADR 0016): "none" até a D1.4 (o WhatsApp do restaurante).
-  # "outbox" guarda na memória e mostra em /api/v1/dev/outbox, só com banco local (para testar).
+      delivery-poll: { requests: 400, window: 10m }
+  # As mensagens para o cliente do delivery (ADR 0016): "whatsapp" manda pelo número de cada restaurante
+  # (Cloud API da Meta); "none" não manda nada; "outbox" guarda na memória e mostra em /api/v1/dev/outbox,
+  # só com banco local (para testar).
   messaging:
     provider: ${MESSAGING_PROVIDER:none}
+  # A Cloud API do WhatsApp (ADR 0016, seção 11). O token envia; o segredo do app confere a assinatura
+  # dos avisos da Meta (vazio, o webhook recusa tudo); o token de verificação é o que se cadastra no
+  # painel da Meta junto com o endereço do webhook ({back}/api/v1/webhooks/whatsapp).
+  whatsapp:
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
+    app-secret: ${WHATSAPP_APP_SECRET:}
+    verify-token: ${WHATSAPP_VERIFY_TOKEN:}
+    api-version: ${WHATSAPP_API_VERSION:v24.0}
+    # Conectar o número à mão (sem o cadastro da Meta dentro da gestão, que precisa do CNPJ): só para
+    # testar com o número de teste da Meta, e só sobe com banco local.
+    manual-connect: ${WHATSAPP_MANUAL_CONNECT:false}
   # Endereço público do front: o QR Code de cada mesa aponta para {public-url}/m/{token}.
   # Para testar no celular pela rede local, use o IP da máquina (ver README).
   public-url: ${APP_PUBLIC_URL:http://localhost:3000}

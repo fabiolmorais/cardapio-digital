@@ -11,6 +11,9 @@ public interface IdentifyCustomerUseCase {
     /** Confere o código: certo, o celular fica identificado por 90 dias. */
     CustomerSessionStarted confirmCode(ConfirmPhoneCodeCommand command);
 
+    /** O link da resposta automática do WhatsApp: o celular fica identificado, sem código (uso único). */
+    CustomerSessionStarted claimLink(String slug, String token);
+
     /** Quem está identificado neste celular; vazio sem sessão, com a sessão vencida ou de outro restaurante. */
     Optional<CustomerView> current(String slug, String sessionToken);
 

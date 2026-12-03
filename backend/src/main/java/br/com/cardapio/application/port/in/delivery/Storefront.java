@@ -21,6 +21,7 @@ import java.util.Set;
  * @param payOnPickupKnownOnly pagar na retirada só quem já recebeu um pedido (contra trote)
  * @param menu                 o cardápio à la carte (o que é só do rodízio não entra)
  * @param onlyInHouse          os produtos do cardápio que não vão no delivery ("Só no salão")
+ * @param whatsapp             o restaurante conectou o WhatsApp: dá para "Confirmar pelo WhatsApp"
  */
 public record Storefront(
         String establishmentName,
@@ -35,7 +36,8 @@ public record Storefront(
         Set<PaymentMethod> payOnPickup,
         boolean payOnPickupKnownOnly,
         PublicMenu menu,
-        Set<ProductId> onlyInHouse
+        Set<ProductId> onlyInHouse,
+        boolean whatsapp
 ) {
 
     public Storefront {

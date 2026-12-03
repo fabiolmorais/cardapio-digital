@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** "Quem vai pedir?": o nome, o celular e o código. Confirmado, volta para a sacola. */
+/** "Quem vai pedir?": o nome, o celular e o WhatsApp (ou o código). Confirmado, volta para a sacola. */
 export default function StorefrontPhonePage({ params }: PageProps<"/d/[slug]/entrar">) {
   return (
     <Suspense fallback={<p className="p-6 text-muted-foreground">{t.loading}</p>}>
@@ -35,7 +35,7 @@ async function Phone({ params }: Pick<PageProps<"/d/[slug]/entrar">, "params">) 
   }
   return (
     <StorefrontShell theme={store.brand.theme} primary={store.brand.primary} accent={store.brand.accent}>
-      <PhoneStep slug={slug} next={`/d/${slug}/sacola`} />
+      <PhoneStep slug={slug} next={`/d/${slug}/sacola`} whatsapp={store.whatsapp} />
     </StorefrontShell>
   );
 }

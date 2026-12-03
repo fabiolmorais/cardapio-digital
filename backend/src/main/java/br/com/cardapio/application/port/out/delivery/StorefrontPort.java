@@ -10,4 +10,7 @@ public interface StorefrontPort {
 
     /** O restaurante ativo com este slug. O slug é único no sistema, por isso a consulta é global. */
     Optional<EstablishmentId> findActiveBySlug(Slug slug);
+
+    /** O slug do restaurante, para montar o link do cardápio (a resposta automática do WhatsApp). */
+    Slug slugOf(EstablishmentId establishmentId);
 }

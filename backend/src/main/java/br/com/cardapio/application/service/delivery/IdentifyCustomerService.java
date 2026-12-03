@@ -13,13 +13,17 @@ import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
 import br.com.cardapio.application.port.out.messaging.MessagingPort;
+import br.com.cardapio.application.port.out.whatsapp.CustomerLinkPort;
+import br.com.cardapio.application.port.out.whatsapp.WhatsAppAccountPort;
+import br.com.cardapio.domain.whatsapp.exception.CustomerLinkInvalidException;
+import br.com.cardapio.domain.whatsapp.model.CustomerLink;
+import br.com.cardapio.domain.whatsapp.model.WhatsAppAccount;
 import br.com.cardapio.application.port.out.security.RandomCodeGenerator;
 import br.com.cardapio.application.port.out.security.RandomTokenGenerator;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.customer.exception.TooManyCodesException;
 import br.com.cardapio.domain.customer.exception.VerificationCodeInvalidException;
 import br.com.cardapio.domain.customer.model.Customer;
-import br.com.cardapio.domain.customer.model.CustomerSession;
 import br.com.cardapio.domain.customer.model.PhoneVerification;
 import br.com.cardapio.domain.shared.model.PhoneNumber;
 import br.com.cardapio.domain.shared.model.TokenHash;
@@ -32,7 +36,8 @@ import java.util.Optional;
 /**
  * O cliente do delivery se identifica pelo celular (ADR 0016, seção 3), pelo código de 6 números
  * (desenho "Delivery · Confirmar o telefone"). Confirmado, o celular fica identificado por 90 dias.
- * O caminho principal, pelo WhatsApp do restaurante (o cliente escreve primeiro, sem código), chega na D1.4.
+ * O caminho principal é o link da resposta automática do WhatsApp do restaurante (o cliente escreve
+ * primeiro, sem código); a confirmação pela mensagem do WhatsApp fica em ConfirmPhoneByWhatsAppService.
  */
 public class IdentifyCustomerService implements IdentifyCustomerUseCase {
 
@@ -44,6 +49,8 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
     private final CustomerSessionPort sessions;
     private final DeliveryOrderPort deliveryOrders;
     private final MessagingPort messaging;
+    private final WhatsAppAccountPort whatsapp;
+    private final CustomerLinkPort links;
     private final RandomCodeGenerator codes;
     private final RandomTokenGenerator tokens;
     private final Clock clock;
@@ -51,8 +58,8 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
     public IdentifyCustomerService(StorefrontPort storefronts, DeliverySettingsPort settings, BrandPort brands,
                                    PhoneVerificationPort verifications, CustomerPort customers,
                                    CustomerSessionPort sessions, DeliveryOrderPort deliveryOrders,
-                                   MessagingPort messaging, RandomCodeGenerator codes, RandomTokenGenerator tokens,
-                                   Clock clock) {
+                                   MessagingPort messaging, WhatsAppAccountPort whatsapp, CustomerLinkPort links,
+                                   RandomCodeGenerator codes, RandomTokenGenerator tokens, Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.brands = brands;
@@ -61,6 +68,8 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
         this.sessions = sessions;
         this.deliveryOrders = deliveryOrders;
         this.messaging = messaging;
+        this.whatsapp = whatsapp;
+        this.links = links;
         this.codes = codes;
         this.tokens = tokens;
         this.clock = clock;
@@ -81,7 +90,7 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
         String code = codes.digits(PhoneVerification.CODE_LENGTH);
         verifications.insert(PhoneVerification.start(establishmentId, phone, name, TokenHash.of(code), now));
         // Sem envio configurado, a mensagem não sai e nada fica gravado (a transação volta).
-        messaging.send(establishmentId, phone, brands.find(establishmentId).name() + ": o seu código para pedir é "
+        messaging.send(establishmentId, phoneNumberIdOf(establishmentId), phone, brands.find(establishmentId).name() + ": o seu código para pedir é "
                 + code + ". Vale por 10 minutos. Não passe este código para ninguém.");
     }
 
@@ -100,14 +109,30 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
             throw new VerificationCodeInvalidException();
         }
 
-        Customer customer = customers.findByPhone(establishmentId, phone)
-                .map(c -> c.seen(checked.name(), now))
-                .orElseGet(() -> Customer.register(establishmentId, phone, checked.name(), now));
-        customers.save(customer);
-        String token = tokens.generate();
-        CustomerSession session = CustomerSession.start(customer, TokenHash.of(token), now);
-        sessions.insert(session);
-        return new CustomerSessionStarted(token, session.expiresAt(), view(customer));
+        return Customers.startSession(customers, sessions, tokens, establishmentId, phone, checked.name(), true, now,
+                this::view);
+    }
+
+    /**
+     * O link da resposta automática do WhatsApp (ADR 0016, seção 3): quem abre já está identificado,
+     * sem código. Uso único: aberto de novo (ou depois de 12 horas), o cliente confirma de outro jeito.
+     */
+    @Override
+    @Transactional
+    public CustomerSessionStarted claimLink(String slug, String token) {
+        Instant now = clock.instant();
+        EstablishmentId establishmentId = Storefronts.resolve(storefronts, settings, slug).establishmentId();
+        if (token == null || token.isBlank()) {
+            throw new CustomerLinkInvalidException();
+        }
+        CustomerLink link = links.findByToken(establishmentId, TokenHash.of(token))
+                .filter(l -> l.isUsableAt(now))
+                .orElseThrow(CustomerLinkInvalidException::new);
+        if (!links.markUsed(link.use(now))) {
+            throw new CustomerLinkInvalidException();
+        }
+        return Customers.startSession(customers, sessions, tokens, establishmentId, link.phone(), link.name(), false,
+                now, this::view);
     }
 
     @Override
@@ -125,6 +150,12 @@ public class IdentifyCustomerService implements IdentifyCustomerUseCase {
         }
         EstablishmentId establishmentId = Storefronts.resolve(storefronts, settings, slug).establishmentId();
         sessions.delete(establishmentId, TokenHash.of(sessionToken));
+    }
+
+    /** O número do restaurante na Meta; null sem o WhatsApp conectado (só a caixa de saída local envia). */
+    private String phoneNumberIdOf(EstablishmentId establishmentId) {
+        return whatsapp.find(establishmentId).filter(WhatsAppAccount::isConnected)
+                .map(WhatsAppAccount::phoneNumberId).orElse(null);
     }
 
     private CustomerView view(Customer customer) {

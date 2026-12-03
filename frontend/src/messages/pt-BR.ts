@@ -980,7 +980,46 @@ export const messages = {
     },
     whatsapp: {
       title: "WhatsApp do restaurante",
-      text: "Na próxima etapa: conectar o número do restaurante, a resposta automática com o link do cardápio e os links para divulgar no Instagram.",
+      loading: "Carregando o WhatsApp…",
+      loadError: "Não foi possível carregar o WhatsApp. Tente de novo.",
+      error: "Não foi possível salvar a resposta. Tente de novo.",
+      connected: (phone: string) => `Conectado: ${phone}`,
+      connectedHint:
+        "O cliente que escreve recebe o link do cardápio, e os avisos do pedido (aceito, pronto, recusado) saem por este número. A equipe continua respondendo pelo app do WhatsApp Business.",
+      notConnected: "Ainda não conectado",
+      notConnectedText:
+        "Com o número do restaurante conectado, o cliente confirma o celular mandando uma mensagem (sem digitar código) e recebe os avisos do pedido pelo WhatsApp. Até lá, o código chega por mensagem do OhChefe.",
+      steps: [
+        "Tenha o WhatsApp Business no celular do restaurante.",
+        "Toque em “Conectar” e entre com a conta do Facebook da empresa.",
+        "Confirme o número com o código que a Meta manda.",
+      ],
+      connect: "Conectar o WhatsApp",
+      connectSoon: "A conexão pela Meta chega junto com a publicação do OhChefe.",
+      autoReply: {
+        title: "Resposta automática",
+        toggle: "Responder à primeira mensagem",
+        toggleHint:
+          "Uma vez a cada 12 horas por cliente, só com o delivery ligado. Se a equipe responder pelo app, a resposta automática fica quieta por 12 horas.",
+        text: "Texto da resposta",
+        textHint:
+          "O link do cardápio entra depois do primeiro parágrafo, e o horário de abrir, se estiver fechado. O link já identifica o cliente: ele pede sem digitar código.",
+        restore: "Voltar ao texto padrão",
+        save: "Salvar a resposta",
+        saving: "Salvando…",
+        saved: "Resposta salva.",
+        count: (used: number, max: number) => `${used} de ${max}`,
+      },
+      share: {
+        title: "Links para divulgar",
+        text: "Na bio do Instagram, no Google e no adesivo da embalagem.",
+        chat: "WhatsApp com “Quero ver o cardápio”",
+        chatHint: "Abre a conversa; a resposta automática manda o link do cardápio.",
+        menu: "Cardápio de delivery",
+        menuHint: "Direto no cardápio; o cliente confirma o celular na hora de pedir.",
+        copy: (what: string) => `Copiar o link: ${what}`,
+        copied: "Link copiado.",
+      },
     },
   },
   presence: {

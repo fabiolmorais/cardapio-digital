@@ -10,6 +10,7 @@ export type DeliveryOrder = components["schemas"]["DeliveryOrder"];
 export type PaymentMethod = components["schemas"]["PlaceDeliveryOrderRequest"]["payment"];
 type PlaceOrderBody = components["schemas"]["PlaceDeliveryOrderRequest"];
 type Placed = components["schemas"]["PlacedDeliveryOrder"];
+export type WhatsAppConfirmation = components["schemas"]["WhatsAppConfirmation"];
 
 /** A sacola do link é o carrinho da mesa, guardado com outra chave: um por restaurante. */
 export const bagKey = (slug: string) => `dlv:${slug}`;
@@ -57,6 +58,42 @@ export async function confirmCode(slug: string, phone: string, code: string): Pr
   });
   if (!response.ok) throw await failure(response, deliveryPage.phone.failed);
   return response.json();
+}
+
+/** O link da resposta automática do WhatsApp (?c=...): identifica o celular, uma vez só. */
+export async function claimCustomerLink(slug: string, token: string): Promise<DeliveryCustomer | null> {
+  const response = await call(slug, "/customer-links", { method: "POST", body: JSON.stringify({ token }) }).catch(
+    () => null,
+  );
+  return response?.ok ? response.json() : null;
+}
+
+/** "Confirmar pelo WhatsApp": a mensagem pronta, o link do WhatsApp e o token para esperar por ela. */
+export async function startWhatsAppConfirmation(
+  slug: string,
+  phone: string,
+  name: string,
+): Promise<WhatsAppConfirmation> {
+  const response = await call(slug, "/whatsapp-confirmations", {
+    method: "POST",
+    body: JSON.stringify({ phone, name }),
+  });
+  if (!response.ok) throw await failure(response, deliveryPage.phone.failed);
+  return response.json();
+}
+
+/**
+ * A mensagem já chegou? true: o celular ficou identificado (o cookie vem junto). Uma falha de rede
+ * conta como "ainda não"; a confirmação vencida é um erro.
+ */
+export async function pollWhatsAppConfirmation(slug: string, pollToken: string): Promise<boolean> {
+  const response = await call(slug, "/whatsapp-confirmations/poll", {
+    method: "POST",
+    body: JSON.stringify({ pollToken }),
+  }).catch(() => null);
+  if (!response) return false;
+  if (!response.ok) throw await failure(response, deliveryPage.phone.expired);
+  return (await response.json()).confirmed === true;
 }
 
 /** Envia a sacola: só o produto, a quantidade, a observação e as escolhas; o back copia nome e preço. */

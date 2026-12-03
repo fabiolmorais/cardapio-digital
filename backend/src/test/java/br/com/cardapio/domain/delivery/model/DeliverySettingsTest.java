@@ -113,4 +113,20 @@ class DeliverySettingsTest {
         assertThat(open.acceptsOrdersAt(at(MONDAY, "00:30"))).isTrue();
         assertThat(open.acceptsOrdersAt(at(SATURDAY, "00:30"))).isFalse();
     }
+
+    @Test
+    void outsideTheHoursTheWhatsAppReplySaysWhenItOpens() {
+        DeliverySettings open = with(true, "Rua das Flores, 120", Set.of(PaymentMethod.PIX),
+                List.of(hours(FRIDAY, "18:00", "00:30"), hours(SUNDAY, "11:30", "15:00")));
+
+        assertThat(open.closedNoteAt(at(FRIDAY, "15:00"))).isEqualTo("Estamos fechados agora: o delivery abre hoje às 18:00.");
+        assertThat(open.closedNoteAt(at(SATURDAY, "10:00")))
+                .isEqualTo("Estamos fechados agora: o delivery abre amanhã às 11:30.");
+        assertThat(open.closedNoteAt(at(MONDAY, "10:00")))
+                .isEqualTo("Estamos fechados agora: o delivery abre sexta às 18:00.");
+        // Aberto, pausado (sem hora para voltar) ou desligado: nada a dizer.
+        assertThat(open.closedNoteAt(at(FRIDAY, "20:00"))).isNull();
+        assertThat(open.withPaused(true, NOW).closedNoteAt(at(MONDAY, "10:00"))).isNull();
+        assertThat(with(false, null, Set.of(), List.of()).closedNoteAt(at(MONDAY, "10:00"))).isNull();
+    }
 }

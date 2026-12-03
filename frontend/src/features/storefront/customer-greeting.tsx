@@ -2,13 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { deliveryPage } from "@/messages/delivery.pt-BR";
-import { currentCustomer, forgetCustomer, type DeliveryCustomer } from "./storefront-api";
+import { claimCustomerLink, currentCustomer, forgetCustomer, type DeliveryCustomer } from "./storefront-api";
+
+/** O parâmetro do link da resposta automática do WhatsApp. */
+const LINK_PARAM = "c";
+/** O link em uso: o efeito pode rodar de novo (modo estrito) depois de o parâmetro sair do endereço. */
+let claiming: Promise<DeliveryCustomer | null> | null = null;
 
 const t = deliveryPage;
 
 /**
  * "Olá, João · Não é você?": quem está identificado neste celular. Tocar em "Não é você?" esquece o
  * celular (o próximo pedido pede o código de novo). Sem ninguém identificado, não mostra nada.
+ *
+ * Chegando pelo link da resposta automática do WhatsApp (/d/{slug}?c=...), o celular já fica
+ * identificado, sem código; o parâmetro sai do endereço (o link vale uma vez só).
  */
 export function CustomerGreeting({ slug }: { slug: string }) {
   const [customer, setCustomer] = useState<DeliveryCustomer | null>(null);
@@ -16,9 +24,18 @@ export function CustomerGreeting({ slug }: { slug: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    currentCustomer(slug).then((c) => {
-      if (!cancelled) setCustomer(c);
-    });
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get(LINK_PARAM);
+    if (token) {
+      url.searchParams.delete(LINK_PARAM);
+      window.history.replaceState(window.history.state, "", url);
+      claiming = claimCustomerLink(slug, token);
+    }
+    (claiming ?? Promise.resolve(null))
+      .then((claimed) => claimed ?? currentCustomer(slug))
+      .then((c) => {
+        if (!cancelled) setCustomer(c);
+      });
     return () => {
       cancelled = true;
     };

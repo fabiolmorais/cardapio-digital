@@ -41,6 +41,17 @@ export const deliveryPage = {
     resend: "Mandar outro código",
     privacy: "O restaurante vê o seu nome e o seu celular só para cuidar dos seus pedidos.",
     failed: "Não foi possível confirmar agora. Tente de novo.",
+    whatsappText:
+      "Confirme pelo WhatsApp: você manda uma mensagem pronta ao restaurante e pronto. Ele consegue falar com você sobre o pedido.",
+    byWhatsApp: "Confirmar pelo WhatsApp",
+    starting: "Preparando…",
+    byCode: "O WhatsApp está em outro aparelho? Receber um código",
+    waitTitle: "Envie a mensagem no WhatsApp",
+    waitText: (message: string) =>
+      `Abra o WhatsApp e envie a mensagem que já vem escrita: “${message}”. Assim que ela chegar, esta tela continua sozinha.`,
+    openWhatsApp: "Abrir o WhatsApp",
+    waiting: "Esperando a mensagem…",
+    expired: "O tempo para confirmar acabou. Comece de novo.",
   },
   bag: {
     title: "Sua sacola",

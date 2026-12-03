@@ -3,11 +3,17 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { formatPhone, PHONE_MASKED_LENGTH } from "@/lib/masks";
 import { deliveryPage } from "@/messages/delivery.pt-BR";
 import { cn } from "cn";
-import { confirmCode, requestCode } from "./storefront-api";
+import {
+  confirmCode,
+  pollWhatsAppConfirmation,
+  requestCode,
+  startWhatsAppConfirmation,
+  type WhatsAppConfirmation,
+} from "./storefront-api";
 
 const t = deliveryPage.phone;
 
@@ -15,21 +21,30 @@ const field =
   "h-13 w-full rounded-2xl border border-(--mesa-stroke) bg-(--mesa-glass) px-4 text-base text-(--mesa-fg) outline-none placeholder:text-(--mesa-muted) focus-visible:ring-3 focus-visible:ring-(--brand)";
 const primary =
   "flex h-14 w-full items-center justify-center rounded-2xl bg-(--brand) font-semibold text-white focus-visible:ring-3 focus-visible:ring-(--brand-text) focus-visible:ring-offset-2 focus-visible:ring-offset-(--mesa-bg) focus-visible:outline-none disabled:opacity-70";
+/** De quanto em quanto tempo pergunta se a mensagem do WhatsApp chegou. */
+const POLL_MS = 3000;
+
+const secondary =
+  "flex h-12 w-full items-center justify-center rounded-2xl border border-(--mesa-stroke) bg-(--mesa-glass) text-sm font-semibold text-(--mesa-fg) focus-visible:ring-3 focus-visible:ring-(--brand) focus-visible:outline-none disabled:opacity-60";
 const link =
   "rounded text-sm font-semibold text-(--brand-text) focus-visible:ring-3 focus-visible:ring-(--brand) focus-visible:outline-none disabled:opacity-60";
 
 /**
  * "Quem vai pedir?" (ADR 0016, seção 3): o nome e o celular, e depois o código de 6 números que o
  * restaurante manda. Confirmado, o celular fica identificado por 90 dias e volta para a sacola.
- * O "Confirmar pelo WhatsApp" (sem digitar código) chega com o WhatsApp de verdade, na D1.4.
+ *
+ * Com o WhatsApp do restaurante conectado (D1.4), o caminho principal é "Confirmar pelo WhatsApp":
+ * o cliente manda a mensagem pronta (com um código de 4 números) e a tela espera por ela sozinha,
+ * sem digitar nada. O código continua para quem tem o WhatsApp noutro aparelho.
  */
-export function PhoneStep({ slug, next }: { slug: string; next: string }) {
+export function PhoneStep({ slug, next, whatsapp }: { slug: string; next: string; whatsapp: boolean }) {
   const router = useRouter();
   const id = useId();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [step, setStep] = useState<"phone" | "code" | "whatsapp">("phone");
+  const [confirmation, setConfirmation] = useState<WhatsAppConfirmation | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +61,44 @@ export function PhoneStep({ slug, next }: { slug: string; next: string }) {
     }
     setBusy(false);
   }
+
+  async function startWhatsApp(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      setConfirmation(await startWhatsAppConfirmation(slug, phone, name.trim()));
+      setStep("whatsapp");
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+  }
+
+  // Esperando a mensagem: pergunta a cada 3 s; chegou, volta para a sacola; venceu, recomeça.
+  useEffect(() => {
+    if (step !== "whatsapp" || !confirmation) return;
+    let stopped = false;
+    const timer = setInterval(async () => {
+      try {
+        if ((await pollWhatsAppConfirmation(slug, confirmation.pollToken)) && !stopped) {
+          stopped = true;
+          clearInterval(timer);
+          router.replace(next);
+        }
+      } catch (e) {
+        if (stopped) return;
+        stopped = true;
+        clearInterval(timer);
+        setError((e as Error).message);
+        setStep("phone");
+      }
+    }, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [step, confirmation, slug, next, router]);
 
   async function confirm(event: React.FormEvent) {
     event.preventDefault();
@@ -70,12 +123,14 @@ export function PhoneStep({ slug, next }: { slug: string; next: string }) {
         >
           <ChevronLeft aria-hidden className="size-5" />
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{step === "phone" ? t.title : t.codeTitle}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {step === "phone" ? t.title : step === "code" ? t.codeTitle : t.waitTitle}
+        </h1>
       </header>
 
       {step === "phone" ? (
-        <form onSubmit={sendCode} className="flex flex-col gap-4">
-          <p className="text-(--mesa-muted)">{t.text}</p>
+        <form onSubmit={whatsapp ? startWhatsApp : sendCode} className="flex flex-col gap-4">
+          <p className="text-(--mesa-muted)">{whatsapp ? t.whatsappText : t.text}</p>
           <label htmlFor={`${id}name`} className="-mb-2 text-sm font-semibold">
             {t.name}
           </label>
@@ -111,10 +166,38 @@ export function PhoneStep({ slug, next }: { slug: string; next: string }) {
             </p>
           )}
           <button type="submit" disabled={busy} className={primary}>
-            {busy ? t.sending : t.send}
+            {busy ? (whatsapp ? t.starting : t.sending) : whatsapp ? t.byWhatsApp : t.send}
           </button>
+          {whatsapp && (
+            <button
+              type="button"
+              disabled={busy}
+              className={secondary}
+              onClick={(event) => {
+                // O código só sai com nome e celular preenchidos, como no envio do formulário.
+                if (event.currentTarget.form?.reportValidity()) sendCode();
+              }}
+            >
+              {t.byCode}
+            </button>
+          )}
           <p className="text-xs text-(--mesa-muted)">{t.privacy}</p>
         </form>
+      ) : step === "whatsapp" && confirmation ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-(--mesa-muted)">{t.waitText(confirmation.message)}</p>
+          <a href={confirmation.chatLink} target="_blank" rel="noopener noreferrer" className={primary}>
+            {t.openWhatsApp}
+          </a>
+          <p role="status" className="text-center text-sm text-(--mesa-muted)">
+            {t.waiting}
+          </p>
+          <div className="flex justify-between gap-4">
+            <button type="button" onClick={() => setStep("phone")} className={link}>
+              {t.otherNumber}
+            </button>
+          </div>
+        </div>
       ) : (
         <form onSubmit={confirm} className="flex flex-col gap-4">
           <p className="text-(--mesa-muted)">{t.codeText(phone)}</p>

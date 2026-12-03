@@ -17,6 +17,7 @@ import {
   type DeliverySettings,
   type Weekday,
 } from "./delivery-api";
+import { WhatsAppSettings } from "./whatsapp-settings";
 
 const t = messages.deliverySettings;
 const WEEK: Weekday[] = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
@@ -28,7 +29,7 @@ type Row = { key: number; day: Weekday; opens: string; closes: string };
 
 /**
  * Gestão · Delivery (desenho 15.7, etapa D1.1 do ADR 0016): ligar o delivery, a retirada, os horários
- * e a cobrança. O WhatsApp do restaurante entra na etapa D1.4.
+ * e a cobrança; e o WhatsApp do restaurante (D1.4), que salva à parte.
  */
 export function DeliverySettingsEditor() {
   const { status, session } = useSession();
@@ -324,12 +325,12 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
 
           <section
             aria-labelledby={`${id}whatsapp`}
-            className="flex flex-col gap-2 rounded-2xl border border-dashed border-border p-5 sm:p-6"
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
           >
             <h2 id={`${id}whatsapp`} className="text-lg font-semibold">
               {t.whatsapp.title}
             </h2>
-            <p className="text-sm text-muted-foreground">{t.whatsapp.text}</p>
+            <WhatsAppSettings />
           </section>
         </div>
       </div>

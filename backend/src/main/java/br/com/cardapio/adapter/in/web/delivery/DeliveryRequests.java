@@ -44,4 +44,23 @@ final class DeliveryRequests {
             @Min(1) @Max(10_000_000) Long changeForCents
     ) {
     }
+
+    @Schema(name = "ClaimCustomerLinkRequest", description = "O token do link da resposta automática do WhatsApp")
+    record ClaimLink(
+            @Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 100) String token
+    ) {
+    }
+
+    @Schema(name = "StartWhatsAppConfirmationRequest", description = "O celular e o nome, para a mensagem pronta")
+    record StartWhatsAppConfirmation(
+            @Schema(requiredMode = REQUIRED, example = "(11) 98765-4321") @NotBlank @Size(max = 20) String phone,
+            @Schema(requiredMode = REQUIRED, example = "João") @NotBlank @Size(max = 40) String name
+    ) {
+    }
+
+    @Schema(name = "PollWhatsAppConfirmationRequest", description = "O segredo que a tela recebeu ao começar")
+    record PollWhatsAppConfirmation(
+            @Schema(requiredMode = REQUIRED) @NotBlank @Size(max = 100) String pollToken
+    ) {
+    }
 }

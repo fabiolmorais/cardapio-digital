@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/whatsapp/auto-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Liga, desliga ou muda o texto da resposta automática */
+        put: operations["updateWhatsAppAutoReply"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tabs/{id}/people": {
         parameters: {
             query?: never;
@@ -899,6 +916,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/delivery/{slug}/whatsapp-confirmations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Confirmar pelo WhatsApp": a mensagem pronta, com o código, para o cliente mandar */
+        post: operations["startWhatsAppConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/whatsapp-confirmations/poll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A mensagem chegou? Chegou, o celular fica identificado por 90 dias (uma vez só) */
+        post: operations["pollWhatsAppConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/delivery/{slug}/phone-codes": {
         parameters: {
             query?: never;
@@ -944,6 +995,23 @@ export interface paths {
         put?: never;
         /** Envia o pedido de retirada (o restaurante aceita depois) */
         post: operations["placeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/customer-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O link da resposta automática do WhatsApp: o celular fica identificado, sem código */
+        post: operations["claimDeliveryCustomerLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1810,6 +1878,23 @@ export interface paths {
         head?: never;
         /** Corrige o nome ou o cartão da comanda aberta do balcão */
         patch: operations["renameCounterTab"];
+        trace?: never;
+    };
+    "/api/v1/whatsapp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O número conectado, a resposta automática e o link para divulgar */
+        get: operations["getWhatsApp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/units/allowance": {
@@ -2959,6 +3044,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A resposta automática */
+        WhatsAppAutoReplyRequest: {
+            autoReply: boolean;
+            /** @description Vazio volta ao texto padrão. O link entra depois do primeiro parágrafo */
+            replyText?: string;
+        };
+        /** @description O WhatsApp do restaurante: o número conectado e a resposta automática */
+        WhatsApp: {
+            connected: boolean;
+            /**
+             * @description O número conectado, só dígitos com DDD; null sem conexão
+             * @example 1134567890
+             */
+            displayPhone?: string;
+            /** Format: date-time */
+            connectedAt?: string;
+            /** @description Responde à primeira mensagem com o link do cardápio */
+            autoReply: boolean;
+            /** @description O texto da resposta: o do restaurante ou o padrão */
+            replyText: string;
+            /** @description O restaurante escreveu o próprio texto */
+            customText: boolean;
+            /**
+             * @description O link para divulgar (abre o WhatsApp com "Quero ver o cardápio"); null sem conexão
+             * @example https://wa.me/551134567890?text=Quero%20ver%20o%20card%C3%A1pio
+             */
+            chatLink?: string;
+            /**
+             * @description O link do cardápio de delivery, para divulgar sem o WhatsApp
+             * @example https://ohchefe.app.br/d/sakura-sushi
+             */
+            menuLink: string;
+        };
         TabPeopleRequest: {
             /**
              * Format: int32
@@ -4577,19 +4695,27 @@ export interface components {
              */
             releaseCode?: string;
         };
-        /** @description O celular e o nome de quem vai pedir */
-        RequestPhoneCodeRequest: {
+        /** @description O celular e o nome, para a mensagem pronta */
+        StartWhatsAppConfirmationRequest: {
             /** @example (11) 98765-4321 */
             phone: string;
             /** @example João */
             name: string;
         };
-        /** @description O código de 6 números que chegou no celular */
-        ConfirmPhoneCodeRequest: {
-            /** @example (11) 98765-4321 */
-            phone: string;
-            /** @example 391827 */
-            code: string;
+        /** @description A mensagem pronta do "Confirmar pelo WhatsApp" */
+        WhatsAppConfirmation: {
+            /** @description O segredo desta tela, para perguntar se a mensagem chegou */
+            pollToken: string;
+            /** @example Confirmar meu pedido no Sakura Sushi · código 4821 */
+            message: string;
+            /** @description Abre a conversa com o restaurante e a mensagem pronta */
+            chatLink: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description O segredo que a tela recebeu ao começar */
+        PollWhatsAppConfirmationRequest: {
+            pollToken: string;
         };
         /** @description Quem está identificado neste celular, no link deste restaurante */
         DeliveryCustomer: {
@@ -4607,6 +4733,27 @@ export interface components {
             maskedPhone?: string;
             /** @description Já recebeu um pedido neste restaurante */
             known: boolean;
+        };
+        /** @description Se a mensagem do cliente já chegou */
+        WhatsAppConfirmationStatus: {
+            /** @description Chegou: o celular está identificado (o cookie vai junto) */
+            confirmed: boolean;
+            /** @description Quem ficou identificado; null enquanto espera */
+            customer?: components["schemas"]["DeliveryCustomer"];
+        };
+        /** @description O celular e o nome de quem vai pedir */
+        RequestPhoneCodeRequest: {
+            /** @example (11) 98765-4321 */
+            phone: string;
+            /** @example João */
+            name: string;
+        };
+        /** @description O código de 6 números que chegou no celular */
+        ConfirmPhoneCodeRequest: {
+            /** @example (11) 98765-4321 */
+            phone: string;
+            /** @example 391827 */
+            code: string;
         };
         /** @description A sacola: os itens, como no pedido da mesa, e o pagamento */
         PlaceDeliveryOrderRequest: {
@@ -4633,6 +4780,10 @@ export interface components {
              * @example 12
              */
             number: number;
+        };
+        /** @description O token do link da resposta automática do WhatsApp */
+        ClaimCustomerLinkRequest: {
+            token: string;
         };
         /** @description O vídeo que o navegador vai enviar */
         VideoUploadRequest: {
@@ -6847,6 +6998,8 @@ export interface components {
             menu: components["schemas"]["PublicMenu"];
             /** @description Produtos do cardápio que não vão no delivery ("Só no salão") */
             onlyInHouse: string[];
+            /** @description O restaurante conectou o WhatsApp: dá para confirmar o celular por ele */
+            whatsapp: boolean;
         };
         /** @description A página pública do pedido de delivery ou de retirada. Preços em centavos */
         DeliveryOrder: {
@@ -7503,6 +7656,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    updateWhatsAppAutoReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsAppAutoReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Salva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsApp"];
+                };
+            };
+            /** @description Texto longo demais */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsApp"];
+                };
+            };
+        };
+    };
     getTabPeople: {
         parameters: {
             query?: never;
@@ -10502,6 +10688,85 @@ export interface operations {
             };
         };
     };
+    startWhatsAppConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWhatsAppConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description A mensagem e o link wa.me; vale por 10 minutos */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConfirmation"];
+                };
+            };
+            /** @description O restaurante não conectou o WhatsApp */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Pedidos demais para o celular ou para a rede */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    pollWhatsAppConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PollWhatsAppConfirmationRequest"];
+            };
+        };
+        responses: {
+            /** @description confirmed = false enquanto espera; true com o cookie */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConfirmationStatus"];
+                };
+            };
+            /** @description Venceu (10 minutos) ou já foi usada */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     requestDeliveryPhoneCode: {
         parameters: {
             query?: never;
@@ -10615,6 +10880,41 @@ export interface operations {
                 };
             };
             /** @description Fechado agora, celular não confirmado ou pagamento não aceito */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    claimDeliveryCustomerLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimCustomerLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Celular identificado; o cookie vai no Set-Cookie */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryCustomer"];
+                };
+            };
+            /** @description Link usado ou vencido (12 horas) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -12981,6 +13281,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getWhatsApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O WhatsApp do restaurante */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsApp"];
                 };
             };
         };

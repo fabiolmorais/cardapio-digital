@@ -6,7 +6,10 @@ import br.com.cardapio.domain.shared.exception.InvalidValueException;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -102,6 +105,37 @@ public record DeliverySettings(
     /** Aceita pedido agora: ligado, sem pausa e dentro de um horário (no relógio do restaurante). */
     public boolean acceptsOrdersAt(LocalDateTime local) {
         return enabled && !paused && hours.stream().anyMatch(h -> h.contains(local));
+    }
+
+    /**
+     * Fora do horário, quando abre de novo, para a resposta do WhatsApp: "O delivery abre hoje às
+     * 18:00." (ou amanhã, ou no dia da semana). Aberto agora, desligado, pausado ou sem horário: null
+     * (pausado não tem hora para voltar).
+     */
+    public String closedNoteAt(LocalDateTime local) {
+        if (!enabled || paused || hours.isEmpty() || acceptsOrdersAt(local)) {
+            return null;
+        }
+        LocalDateTime next = null;
+        for (int days = 0; days <= 7; days++) {
+            LocalDate date = local.toLocalDate().plusDays(days);
+            for (DeliveryHours h : hours) {
+                LocalDateTime opens = date.atTime(h.opens());
+                if (h.day() == date.getDayOfWeek() && opens.isAfter(local) && (next == null || opens.isBefore(next))) {
+                    next = opens;
+                }
+            }
+            if (next != null) {
+                break;
+            }
+        }
+        if (next == null) {
+            return null;
+        }
+        long days = ChronoUnit.DAYS.between(local.toLocalDate(), next.toLocalDate());
+        String when = days == 0 ? "hoje" : days == 1 ? "amanhã" : DayNames.of(next.getDayOfWeek());
+        return "Estamos fechados agora: o delivery abre " + when + " às "
+                + next.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")) + ".";
     }
 
     /** Os nomes dos dias nas mensagens. */

@@ -18,8 +18,8 @@ import java.util.Set;
 
 /**
  * A caixa de saída local (app.messaging.provider=outbox): as mensagens ficam na memória, e o
- * desenvolvedor (ou o teste) lê o código pelo OutboxController, em vez de receber no celular. Vale até
- * a D1.4, quando chega o WhatsApp do restaurante.
+ * desenvolvedor (ou o teste) lê o código pelo OutboxController, em vez de receber no celular. Manda
+ * mesmo sem o WhatsApp do restaurante conectado, para testar o código sem a Meta.
  *
  * <p>Como os códigos ficam legíveis por uma rota aberta, a aplicação só sobe com a caixa de saída e um
  * banco local (a mesma trava do BCrypt barato): ligada por engano em produção, a subida para, em vez
@@ -48,7 +48,8 @@ class OutboxMessaging implements MessagingPort {
     }
 
     @Override
-    public synchronized void send(EstablishmentId establishmentId, PhoneNumber to, String text) {
+    public synchronized void send(EstablishmentId establishmentId, String phoneNumberId, PhoneNumber to,
+                                  String text) {
         if (messages.size() == CAPACITY) {
             messages.removeFirst();
         }

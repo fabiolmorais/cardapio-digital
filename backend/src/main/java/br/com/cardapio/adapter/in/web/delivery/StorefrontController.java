@@ -1,5 +1,6 @@
 package br.com.cardapio.adapter.in.web.delivery;
 
+import br.com.cardapio.application.port.in.delivery.ConfirmPhoneByWhatsAppUseCase;
 import br.com.cardapio.application.port.in.delivery.ConfirmPhoneCodeCommand;
 import br.com.cardapio.application.port.in.delivery.CustomerSessionStarted;
 import br.com.cardapio.application.port.in.delivery.GetStorefrontUseCase;
@@ -43,13 +44,16 @@ class StorefrontController {
     private final GetStorefrontUseCase storefront;
     private final IdentifyCustomerUseCase identify;
     private final PlaceDeliveryOrderUseCase placeOrder;
+    private final ConfirmPhoneByWhatsAppUseCase confirmByWhatsApp;
     private final DeliveryCustomerCookie cookie;
 
     StorefrontController(GetStorefrontUseCase storefront, IdentifyCustomerUseCase identify,
-                         PlaceDeliveryOrderUseCase placeOrder, DeliveryCustomerCookie cookie) {
+                         PlaceDeliveryOrderUseCase placeOrder, ConfirmPhoneByWhatsAppUseCase confirmByWhatsApp,
+                         DeliveryCustomerCookie cookie) {
         this.storefront = storefront;
         this.identify = identify;
         this.placeOrder = placeOrder;
+        this.confirmByWhatsApp = confirmByWhatsApp;
         this.cookie = cookie;
     }
 
@@ -104,8 +108,52 @@ class StorefrontController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<DeliveryCustomerResponse> confirmCode(@PathVariable String slug,
                                                          @Valid @RequestBody DeliveryRequests.ConfirmCode body) {
-        CustomerSessionStarted started = identify.confirmCode(
-                new ConfirmPhoneCodeCommand(slug, body.phone(), body.code()));
+        return identified(slug, identify.confirmCode(new ConfirmPhoneCodeCommand(slug, body.phone(), body.code())));
+    }
+
+    @PostMapping("/customer-links")
+    @Operation(operationId = "claimDeliveryCustomerLink",
+            summary = "O link da resposta automática do WhatsApp: o celular fica identificado, sem código")
+    @ApiResponse(responseCode = "200", description = "Celular identificado; o cookie vai no Set-Cookie")
+    @ApiResponse(responseCode = "422", description = "Link usado ou vencido (12 horas)",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<DeliveryCustomerResponse> claimLink(@PathVariable String slug,
+                                                       @Valid @RequestBody DeliveryRequests.ClaimLink body) {
+        return identified(slug, identify.claimLink(slug, body.token()));
+    }
+
+    @PostMapping("/whatsapp-confirmations")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "startWhatsAppConfirmation",
+            summary = "\"Confirmar pelo WhatsApp\": a mensagem pronta, com o código, para o cliente mandar")
+    @ApiResponse(responseCode = "201", description = "A mensagem e o link wa.me; vale por 10 minutos")
+    @ApiResponse(responseCode = "422", description = "O restaurante não conectou o WhatsApp",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "429", description = "Pedidos demais para o celular ou para a rede",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    WhatsAppConfirmationResponse startWhatsAppConfirmation(
+            @PathVariable String slug, @Valid @RequestBody DeliveryRequests.StartWhatsAppConfirmation body) {
+        return WhatsAppConfirmationResponse.from(confirmByWhatsApp.start(slug, body.phone(), body.name()));
+    }
+
+    @PostMapping("/whatsapp-confirmations/poll")
+    @Operation(operationId = "pollWhatsAppConfirmation",
+            summary = "A mensagem chegou? Chegou, o celular fica identificado por 90 dias (uma vez só)")
+    @ApiResponse(responseCode = "200", description = "confirmed = false enquanto espera; true com o cookie")
+    @ApiResponse(responseCode = "422", description = "Venceu (10 minutos) ou já foi usada",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<WhatsAppConfirmationStatusResponse> pollWhatsAppConfirmation(
+            @PathVariable String slug, @Valid @RequestBody DeliveryRequests.PollWhatsAppConfirmation body) {
+        return confirmByWhatsApp.poll(slug, body.pollToken())
+                .map(started -> ResponseEntity.ok()
+                        .header(HttpHeaders.SET_COOKIE,
+                                cookie.create(slug, started.token(), started.expiresAt()).toString())
+                        .body(new WhatsAppConfirmationStatusResponse(true,
+                                DeliveryCustomerResponse.from(started.customer()))))
+                .orElseGet(() -> ResponseEntity.ok(new WhatsAppConfirmationStatusResponse(false, null)));
+    }
+
+    private ResponseEntity<DeliveryCustomerResponse> identified(String slug, CustomerSessionStarted started) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.create(slug, started.token(), started.expiresAt()).toString())
                 .body(DeliveryCustomerResponse.from(started.customer()));

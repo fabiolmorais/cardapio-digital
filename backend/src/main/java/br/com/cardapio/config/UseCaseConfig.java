@@ -9,6 +9,18 @@ import br.com.cardapio.application.port.out.customer.CustomerSessionPort;
 import br.com.cardapio.application.port.out.customer.PhoneVerificationPort;
 import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
+import br.com.cardapio.application.port.in.delivery.ConfirmPhoneByWhatsAppUseCase;
+import br.com.cardapio.application.port.in.delivery.NotifyDeliveryCustomerUseCase;
+import br.com.cardapio.application.port.in.whatsapp.ManageWhatsAppUseCase;
+import br.com.cardapio.application.port.in.whatsapp.ReceiveWhatsAppUseCase;
+import br.com.cardapio.application.port.out.whatsapp.CustomerLinkPort;
+import br.com.cardapio.application.port.out.whatsapp.WhatsAppAccountPort;
+import br.com.cardapio.application.port.out.whatsapp.WhatsAppConfirmationPort;
+import br.com.cardapio.application.port.out.whatsapp.WhatsAppConversationPort;
+import br.com.cardapio.application.service.delivery.ConfirmPhoneByWhatsAppService;
+import br.com.cardapio.application.service.delivery.NotifyDeliveryCustomerService;
+import br.com.cardapio.application.service.whatsapp.ManageWhatsAppService;
+import br.com.cardapio.application.service.whatsapp.ReceiveWhatsAppService;
 import br.com.cardapio.application.port.out.messaging.MessagingPort;
 import br.com.cardapio.application.service.delivery.GetDeliveryOrderService;
 import br.com.cardapio.application.service.delivery.GetStorefrontService;
@@ -1011,9 +1023,11 @@ class UseCaseConfig {
                                               BrandPort brandPort, MediaStoragePort mediaStoragePort,
                                               EstablishmentTimeZonePort establishmentTimeZonePort,
                                               SubscriptionPort subscriptionPort, ProductPort productPort,
-                                              PublicMenuBuilder publicMenuBuilder, Clock clock) {
+                                              PublicMenuBuilder publicMenuBuilder,
+                                              WhatsAppAccountPort whatsAppAccountPort, Clock clock) {
         return new GetStorefrontService(storefrontPort, deliverySettingsPort, brandPort, mediaStoragePort,
-                establishmentTimeZonePort, subscriptionPort, productPort, publicMenuBuilder, clock);
+                establishmentTimeZonePort, subscriptionPort, productPort, publicMenuBuilder, whatsAppAccountPort,
+                clock);
     }
 
     @Bean
@@ -1022,11 +1036,68 @@ class UseCaseConfig {
                                                     PhoneVerificationPort phoneVerificationPort,
                                                     CustomerPort customerPort, CustomerSessionPort customerSessionPort,
                                                     DeliveryOrderPort deliveryOrderPort, MessagingPort messagingPort,
+                                                    WhatsAppAccountPort whatsAppAccountPort,
+                                                    CustomerLinkPort customerLinkPort,
                                                     RandomCodeGenerator randomCodeGenerator,
                                                     RandomTokenGenerator randomTokenGenerator, Clock clock) {
         return new IdentifyCustomerService(storefrontPort, deliverySettingsPort, brandPort, phoneVerificationPort,
-                customerPort, customerSessionPort, deliveryOrderPort, messagingPort, randomCodeGenerator,
+                customerPort, customerSessionPort, deliveryOrderPort, messagingPort, whatsAppAccountPort,
+                customerLinkPort, randomCodeGenerator, randomTokenGenerator, clock);
+    }
+
+    // O WhatsApp do restaurante (ADR 0016, seções 3 e 11; D1.4)
+
+    @Bean
+    ConfirmPhoneByWhatsAppUseCase confirmPhoneByWhatsAppUseCase(StorefrontPort storefrontPort,
+                                                                DeliverySettingsPort deliverySettingsPort,
+                                                                BrandPort brandPort,
+                                                                WhatsAppAccountPort whatsAppAccountPort,
+                                                                WhatsAppConfirmationPort whatsAppConfirmationPort,
+                                                                CustomerPort customerPort,
+                                                                CustomerSessionPort customerSessionPort,
+                                                                DeliveryOrderPort deliveryOrderPort,
+                                                                RandomCodeGenerator randomCodeGenerator,
+                                                                RandomTokenGenerator randomTokenGenerator,
+                                                                Clock clock) {
+        return new ConfirmPhoneByWhatsAppService(storefrontPort, deliverySettingsPort, brandPort, whatsAppAccountPort,
+                whatsAppConfirmationPort, customerPort, customerSessionPort, deliveryOrderPort, randomCodeGenerator,
                 randomTokenGenerator, clock);
+    }
+
+    @Bean
+    ReceiveWhatsAppUseCase receiveWhatsAppUseCase(WhatsAppAccountPort whatsAppAccountPort,
+                                                  WhatsAppConversationPort whatsAppConversationPort,
+                                                  WhatsAppConfirmationPort whatsAppConfirmationPort,
+                                                  CustomerLinkPort customerLinkPort,
+                                                  DeliverySettingsPort deliverySettingsPort,
+                                                  StorefrontPort storefrontPort, BrandPort brandPort,
+                                                  EstablishmentTimeZonePort establishmentTimeZonePort,
+                                                  MessagingPort messagingPort,
+                                                  RandomTokenGenerator randomTokenGenerator, Clock clock,
+                                                  @Value("${app.public-url}") String publicUrl) {
+        return new ReceiveWhatsAppService(whatsAppAccountPort, whatsAppConversationPort, whatsAppConfirmationPort,
+                customerLinkPort, deliverySettingsPort, storefrontPort, brandPort, establishmentTimeZonePort,
+                messagingPort, randomTokenGenerator, clock, publicUrl);
+    }
+
+    @Bean
+    ManageWhatsAppUseCase manageWhatsAppUseCase(WhatsAppAccountPort whatsAppAccountPort, BrandPort brandPort,
+                                                StorefrontPort storefrontPort, Clock clock,
+                                                @Value("${app.public-url}") String publicUrl) {
+        return new ManageWhatsAppService(whatsAppAccountPort, brandPort, storefrontPort, clock, publicUrl);
+    }
+
+    @Bean
+    NotifyDeliveryCustomerUseCase notifyDeliveryCustomerUseCase(DeliveryOrderPort deliveryOrderPort,
+                                                                OrderPort orderPort, CustomerPort customerPort,
+                                                                WhatsAppAccountPort whatsAppAccountPort,
+                                                                WhatsAppConversationPort whatsAppConversationPort,
+                                                                BrandPort brandPort,
+                                                                EstablishmentTimeZonePort establishmentTimeZonePort,
+                                                                MessagingPort messagingPort, Clock clock,
+                                                                @Value("${app.public-url}") String publicUrl) {
+        return new NotifyDeliveryCustomerService(deliveryOrderPort, orderPort, customerPort, whatsAppAccountPort,
+                whatsAppConversationPort, brandPort, establishmentTimeZonePort, messagingPort, clock, publicUrl);
     }
 
     @Bean
