@@ -8,15 +8,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Sem envio de mensagens configurado (o padrão, e o de produção até a D1.4, quando chega o WhatsApp do
- * restaurante): nada sai, e o cliente vê que a confirmação por código ainda não está disponível.
+ * Sem envio de mensagens configurado (o padrão; o WhatsApp liga com app.messaging.provider=whatsapp):
+ * nada sai, e o cliente vê que a confirmação por código ainda não está disponível.
  */
 @Component
 @ConditionalOnProperty(prefix = "app.messaging", name = "provider", havingValue = "none", matchIfMissing = true)
 class DisabledMessaging implements MessagingPort {
 
     @Override
-    public void send(EstablishmentId establishmentId, PhoneNumber to, String text) {
+    public void send(EstablishmentId establishmentId, String phoneNumberId, PhoneNumber to, String text) {
         throw new MessagingUnavailableException();
     }
 }

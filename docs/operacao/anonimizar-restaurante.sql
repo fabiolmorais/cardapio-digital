@@ -58,6 +58,16 @@ DELETE FROM customer_session s USING alvo a WHERE s.establishment_id = a.establi
 
 DELETE FROM phone_verification v USING alvo a WHERE v.establishment_id = a.establishment_id;
 
+-- O WhatsApp (D1.4): as conversas, os links da resposta automática e as confirmações têm o telefone.
+DELETE FROM whatsapp_conversation w USING alvo a WHERE w.establishment_id = a.establishment_id;
+
+DELETE FROM customer_link l USING alvo a WHERE l.establishment_id = a.establishment_id;
+
+DELETE FROM whatsapp_confirmation w USING alvo a WHERE w.establishment_id = a.establishment_id;
+
+-- E a conexão do número: o restaurante fechado para de responder, e o número fica livre.
+DELETE FROM whatsapp_account w USING alvo a WHERE w.establishment_id = a.establishment_id;
+
 UPDATE refresh_token t SET revoked_at = now()
 FROM alvo a WHERE t.establishment_id = a.establishment_id AND t.revoked_at IS NULL;
 

@@ -13,6 +13,12 @@ app:
   # O código do celular no delivery chega na caixa de saída local (o teste lê dali).
   messaging:
     provider: outbox
+  # O WhatsApp: os avisos da Meta são assinados com este segredo (só dos testes), e o número é
+  # conectado à mão, como no desenvolvimento.
+  whatsapp:
+    app-secret: segredo-do-app-so-para-testes
+    verify-token: token-de-verificacao-so-para-testes
+    manual-connect: true
   # O serviço de vídeo falso, na própria aplicação (o Bunny é o padrão desde o Guia 34).
   video:
     provider: fake

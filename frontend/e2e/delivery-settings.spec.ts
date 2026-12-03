@@ -14,7 +14,7 @@ test("o dono liga o delivery com a retirada, os horários e as formas de pagamen
 
   // Ligar sem o endereço: o back explica o que falta.
   await page.getByRole("switch", { name: /Delivery ligado/ }).check();
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "endereço de retirada" })).toBeVisible();
 
   await page.getByLabel("Endereço de retirada").fill("Rua das Flores, 120 · Centro");
@@ -34,7 +34,7 @@ test("o dono liga o delivery com a retirada, os horários e as formas de pagamen
   await hours.getByLabel("Abre").nth(1).fill("11:30");
   await hours.getByLabel("Fecha").nth(1).fill("15:00");
 
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Delivery salvo.");
 
   // Recarregada, a tela mostra o que ficou salvo.
@@ -49,7 +49,7 @@ test("o dono liga o delivery com a retirada, os horários e as formas de pagamen
 
   // Tirar um horário.
   await hours.getByRole("button", { name: "Tirar o horário de Domingo, das 11:30" }).click();
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Delivery salvo.");
   await expect(hours.getByLabel("Dia")).toHaveCount(1);
 });
@@ -93,7 +93,7 @@ test("o gerente tira do delivery um produto que não viaja bem", async ({ page, 
   const forDelivery = page.getByRole("switch", { name: /Disponível no delivery/ });
   await expect(forDelivery).toBeChecked();
   await forDelivery.uncheck();
-  await page.getByRole("button", { name: "Salvar" }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Cardápio", level: 1 })).toBeVisible();
 
   const saved = await request.get(`${API_URL}/api/v1/products/${productId}`, { headers: auth });

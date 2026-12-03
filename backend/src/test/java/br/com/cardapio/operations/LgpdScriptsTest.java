@@ -93,6 +93,24 @@ class LgpdScriptsTest {
                 INSERT INTO phone_verification (id, establishment_id, phone, name, code_hash, created_at, expires_at)
                 VALUES (?, ?, '11912344321', ?, 'hash', now(), now() + interval '10 minutes')""",
                 UUID.randomUUID(), establishment, name);
+        // O WhatsApp (D1.4): o número conectado, a conversa, o link da resposta e a confirmação.
+        jdbc.update("""
+                INSERT INTO whatsapp_account (id, establishment_id, phone_number_id, display_phone, connected_at,
+                                              auto_reply, updated_at)
+                VALUES (?, ?, ?, '1134567890', now(), true, now())""",
+                UUID.randomUUID(), establishment, String.valueOf(Math.abs(establishment.getMostSignificantBits())));
+        jdbc.update("""
+                INSERT INTO whatsapp_conversation (id, establishment_id, phone, last_inbound_at)
+                VALUES (?, ?, '11912344321', now())""", UUID.randomUUID(), establishment);
+        jdbc.update("""
+                INSERT INTO customer_link (id, establishment_id, phone, name, token_hash, created_at, expires_at)
+                VALUES (?, ?, '11912344321', ?, ?, now(), now() + interval '12 hours')""",
+                UUID.randomUUID(), establishment, name, UUID.randomUUID().toString());
+        jdbc.update("""
+                INSERT INTO whatsapp_confirmation (id, establishment_id, phone, name, code_hash, poll_token_hash,
+                                                   created_at, expires_at)
+                VALUES (?, ?, '11912344321', ?, 'hash', ?, now(), now() + interval '10 minutes')""",
+                UUID.randomUUID(), establishment, name, UUID.randomUUID().toString());
     }
 
     private int count(String table, String slug) {
@@ -187,6 +205,10 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<List<Object>>read(data, "$.clientes[*].telefone")).containsExactly((Object) null);
         assertThat(count("customer_session", sakura.slug())).isZero();
         assertThat(count("phone_verification", sakura.slug())).isZero();
+        assertThat(count("whatsapp_account", sakura.slug())).isZero();
+        assertThat(count("whatsapp_conversation", sakura.slug())).isZero();
+        assertThat(count("customer_link", sakura.slug())).isZero();
+        assertThat(count("whatsapp_confirmation", sakura.slug())).isZero();
         // O cardápio é dado do negócio, não da pessoa: fica.
         assertThat(JsonPath.<List<String>>read(data, "$.cardapio[0].produtos[*].nome")).containsExactly("Pastel de queijo");
 
@@ -197,5 +219,9 @@ class LgpdScriptsTest {
                 .contains("11912344321");
         assertThat(count("customer_session", tanuki.slug())).isOne();
         assertThat(count("phone_verification", tanuki.slug())).isOne();
+        assertThat(count("whatsapp_account", tanuki.slug())).isOne();
+        assertThat(count("whatsapp_conversation", tanuki.slug())).isOne();
+        assertThat(count("customer_link", tanuki.slug())).isOne();
+        assertThat(count("whatsapp_confirmation", tanuki.slug())).isOne();
     }
 }

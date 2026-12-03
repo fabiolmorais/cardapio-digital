@@ -109,11 +109,21 @@ class SecurityConfig {
                         // celular confirmado diz o cliente (o caso de uso exige o cookie para enviar o pedido).
                         .requestMatchers(HttpMethod.POST, "/api/v1/public/delivery/*/phone-codes",
                                 "/api/v1/public/delivery/*/phone-codes/confirm",
+                                "/api/v1/public/delivery/*/customer-links",
+                                "/api/v1/public/delivery/*/whatsapp-confirmations",
+                                "/api/v1/public/delivery/*/whatsapp-confirmations/poll",
                                 "/api/v1/public/delivery/*/orders").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/public/delivery/*/customer").permitAll()
                         // A caixa de saída local das mensagens (só existe com app.messaging.provider=outbox, que
                         // só sobe com banco local): o código do celular para testar sem WhatsApp.
                         .requestMatchers(HttpMethod.GET, "/api/v1/dev/outbox").permitAll()
+                        // A mensagem de cliente de mentira do e2e (só existe com a mesma caixa de saída).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/dev/whatsapp/messages").permitAll()
+                        // O aviso do WhatsApp (ADR 0016, D1.4): quem chama é a Meta. Vale só com a assinatura
+                        // dela (HMAC do corpo com o segredo do app), conferida no controller; o GET é a
+                        // verificação do endereço, com o token cadastrado no painel da Meta.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/whatsapp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/whatsapp").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/video").permitAll()
                         .requestMatchers("/api/v1/dev/fake-video/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/signup").permitAll()
