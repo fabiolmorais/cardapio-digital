@@ -74,12 +74,18 @@ public record Order(
 
     /**
      * O pedido do cliente do delivery ou da retirada (ADR 0016): nasce parado, e só vai para a cozinha
-     * quando o restaurante aceita.
+     * quando o restaurante aceita. Com o aceite automático ligado, vai direto.
      */
     public static Order placeForCustomer(EstablishmentId establishmentId, TabId tabId, DiningTableId placeId,
-                                         CustomerId customerId, int number, Instant now) {
+                                         CustomerId customerId, int number, boolean autoAccepted, Instant now) {
         return new Order(OrderId.newId(), establishmentId, tabId, placeId, new OrderOrigin.Customer(customerId),
-                number, OrderStatus.PENDING_APPROVAL, now, null, null, null, false);
+                number, autoAccepted ? OrderStatus.SENT : OrderStatus.PENDING_APPROVAL, now, null,
+                autoAccepted ? now : null, null, false);
+    }
+
+    /** Do cliente do delivery ou da retirada: quem responde é a tela Delivery, e não a confirmação do garçom. */
+    public boolean fromDelivery() {
+        return origin instanceof OrderOrigin.Customer;
     }
 
     public boolean byStaff() {

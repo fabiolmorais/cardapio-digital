@@ -13,6 +13,9 @@ import br.com.cardapio.domain.order.event.TabClosed;
 import br.com.cardapio.domain.order.model.OrderId;
 import br.com.cardapio.domain.order.model.OrderStatus;
 import br.com.cardapio.domain.order.model.TabId;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
+import br.com.cardapio.domain.delivery.model.DeliveryOrderId;
+import br.com.cardapio.domain.delivery.model.DeliveryStatus;
 import br.com.cardapio.domain.rating.event.LowRatingReceived;
 import br.com.cardapio.domain.rating.model.RatingId;
 import br.com.cardapio.domain.rodizio.event.RodizioChanged;
@@ -160,6 +163,17 @@ class PostgresRealtimeTest {
         transaction.executeWithoutResult(status -> publisher.publish(low));
 
         assertThat(mine.poll(5, TimeUnit.SECONDS)).isEqualTo(low);
+    }
+
+    @Test
+    void aDeliveryOrderChangeTravelsTheSameWay() throws Exception {
+        BlockingQueue<DomainEvent> mine = listen(sakura);
+        DeliveryOrderChanged changed = new DeliveryOrderChanged(sakura, DeliveryOrderId.newId(),
+                DeliveryStatus.RECEIVED, Instant.now().truncatedTo(ChronoUnit.MICROS));
+
+        transaction.executeWithoutResult(status -> publisher.publish(changed));
+
+        assertThat(mine.poll(5, TimeUnit.SECONDS)).isEqualTo(changed);
     }
 
     /**

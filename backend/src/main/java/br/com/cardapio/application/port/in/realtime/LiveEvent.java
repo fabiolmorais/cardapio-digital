@@ -1,6 +1,7 @@
 package br.com.cardapio.application.port.in.realtime;
 
 import br.com.cardapio.domain.call.event.CallChanged;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
 import br.com.cardapio.domain.order.event.OrderChanged;
 import br.com.cardapio.domain.order.event.TabClosed;
 import br.com.cardapio.domain.order.event.CounterTabChanged;
@@ -52,6 +53,10 @@ public record LiveEvent(String name, Map<String, String> data) {
             case CounterTabChanged c -> Optional.of(new LiveEvent("counter-tab", Map.of(
                     "tabId", c.tabId().value().toString(),
                     "tableId", c.tableId().value().toString())));
+            // Um pedido de delivery chegou ou mudou de passo: o painel Delivery busca de novo.
+            case DeliveryOrderChanged d -> Optional.of(new LiveEvent("delivery", Map.of(
+                    "deliveryOrderId", d.deliveryOrderId().value().toString(),
+                    "status", d.status().name())));
             // A mudança sai uma vez para cada mesa; para a equipe, basta a da mesa de origem.
             case TabMoved t when t.leftThisTable() -> Optional.of(new LiveEvent("tab-moved", Map.of(
                     "tabId", t.tabId().value().toString(),

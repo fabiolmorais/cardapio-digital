@@ -395,6 +395,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-settings/paused": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pausa (ou retoma) os pedidos novos do delivery */
+        put: operations["pauseDelivery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/units": {
         parameters: {
             query?: never;
@@ -1325,6 +1342,57 @@ export interface paths {
         put?: never;
         /** O aparelho pergunta se já foi vinculado; se sim, recebe o token no cookie device_token */
         post: operations["claimDevicePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{id}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recusa com o motivo, que o cliente lê na página do pedido */
+        post: operations["refuseDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{id}/pickup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Recebi e entreguei ao cliente": a retirada termina e a comanda fecha com o pagamento dele */
+        post: operations["pickUpDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aceita com o tempo de preparo: o pedido vai para a cozinha */
+        post: operations["acceptDeliveryOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2632,6 +2700,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os pedidos andando (recebidos, em preparo e prontos), com o cliente, e se o link aceita pedidos */
+        get: operations["getDeliveryBoard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/counter-tabs/{id}/staff-order": {
         parameters: {
             query?: never;
@@ -3818,6 +3903,10 @@ export interface components {
             payOnPickupKnownOnly: boolean;
             hours: components["schemas"]["DeliveryHours"][];
         };
+        PauseDeliveryRequest: {
+            /** @description Verdadeiro pausa os pedidos novos; falso retoma */
+            paused: boolean;
+        };
         /** @description Uma unidade nova da empresa */
         CreateUnitRequest: {
             /** @example Sakura Moema */
@@ -4844,6 +4933,21 @@ export interface components {
              * @example Sakura Sushi
              */
             establishmentName?: string;
+        };
+        RefuseDeliveryOrderRequest: {
+            /**
+             * @description O motivo, que o cliente lê
+             * @example Acabou o salmão por hoje.
+             */
+            reason: string;
+        };
+        AcceptDeliveryOrderRequest: {
+            /**
+             * Format: int32
+             * @description O tempo de preparo combinado, em minutos
+             * @example 30
+             */
+            prepMinutes: number;
         };
         OpenCounterTabRequest: {
             /**
@@ -7011,7 +7115,7 @@ export interface components {
             readyAt?: string;
             /** @description O tamanho e as escolhas */
             choices: components["schemas"]["ItemChoices"];
-            /** @description No balcão (ADR 0015): como a equipe chama o cliente */
+            /** @description Fora da mesa (balcão, ADR 0015; retirada, ADR 0016): como a equipe chama o cliente */
             counterName?: string;
             /** @description No balcão: o número do cartão, se houver */
             counterCard?: string;
@@ -7173,6 +7277,107 @@ export interface components {
             totalElements: number;
             /** Format: int32 */
             totalPages: number;
+        };
+        /** @description O painel Delivery: os pedidos andando, do mais antigo ao mais novo */
+        DeliveryBoard: {
+            orders: components["schemas"]["DeliveryBoardOrder"][];
+            /**
+             * Format: int64
+             * @description Pedidos que chegaram hoje
+             * @example 5
+             */
+            placedToday: number;
+            /** @description O restaurante ligou o delivery */
+            enabled: boolean;
+            /** @description O link aceita pedidos agora */
+            open: boolean;
+            /** @description A equipe pausou os pedidos novos */
+            paused: boolean;
+            /**
+             * Format: int32
+             * @description O tempo de preparo padrão, em minutos
+             * @example 30
+             */
+            prepMinutes: number;
+        };
+        DeliveryBoardItem: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            quantity: number;
+            /** @example Uramaki Filadélfia */
+            name: string;
+            choices: components["schemas"]["ItemChoices"];
+            /** @example sem cebolinha */
+            note?: string;
+            /**
+             * Format: int64
+             * @example 3690
+             */
+            unitPriceCents: number;
+            /** @enum {string} */
+            status: "PENDING" | "PREPARING" | "READY" | "DELIVERED" | "CANCELED";
+        };
+        /** @description Um pedido de delivery ou de retirada. Preços em centavos */
+        DeliveryBoardOrder: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @example 12
+             */
+            number: number;
+            /** @enum {string} */
+            kind: "PICKUP" | "DELIVERY";
+            /** @enum {string} */
+            status: "RECEIVED" | "ACCEPTED" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PICKED_UP" | "REFUSED" | "CANCELED";
+            /** @example João */
+            customerName: string;
+            /**
+             * @description O celular com DDD, só números; null se o cliente foi anonimizado
+             * @example 11987654321
+             */
+            customerPhone?: string;
+            /**
+             * Format: int64
+             * @description Pedidos dele já retirados ou entregues aqui
+             * @example 6
+             */
+            finishedOrders: number;
+            /** Format: date-time */
+            placedAt: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /**
+             * Format: date-time
+             * @description A previsão de ficar pronto, depois do aceite
+             */
+            readyBy?: string;
+            /**
+             * Format: date-time
+             * @description Quando a cozinha terminou
+             */
+            readyAt?: string;
+            /**
+             * Format: int32
+             * @description O tempo de preparo combinado
+             * @example 30
+             */
+            prepMinutes: number;
+            /** @enum {string} */
+            payment: "PIX" | "CARD" | "CASH";
+            /**
+             * Format: int64
+             * @example 10000
+             */
+            changeForCents?: number;
+            /**
+             * Format: int64
+             * @example 6680
+             */
+            totalCents: number;
+            items: components["schemas"]["DeliveryBoardItem"][];
         };
         PageResponseStaffCall: {
             content: components["schemas"]["StaffCall"][];
@@ -8633,6 +8838,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliverySettings"];
+                };
+            };
+        };
+    };
+    pauseDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseDeliveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Feito */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O delivery está desligado */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
         };
@@ -11493,6 +11729,128 @@ export interface operations {
             };
             /** @description Pedido desconhecido, vencido, segredo errado ou token já entregue */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    refuseDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseDeliveryOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Recusado (os itens são cancelados e a comanda fecha zerada) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é um pedido deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Já foi respondido */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    pickUpDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retirado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é um pedido deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Ainda não está pronto, ou já terminou */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    acceptDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptDeliveryOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Aceito */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é um pedido deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Já foi respondido */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14669,6 +15027,26 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": string;
+                };
+            };
+        };
+    };
+    getDeliveryBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O painel */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryBoard"];
                 };
             };
         };

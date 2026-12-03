@@ -52,6 +52,8 @@ public record OrderItem(
     public static final String CANCELED_BY_CUSTOMER = "Cancelado pelo cliente";
     /** O motivo dos itens de um pedido que o garçom recusou. */
     public static final String REJECTED_BY_STAFF = "Pedido recusado pelo garçom";
+    /** O motivo dos itens de um pedido de delivery que o restaurante recusou (o motivo dele vai no pedido). */
+    public static final String REFUSED_BY_RESTAURANT = "Pedido recusado pelo restaurante";
     /** O tamanho máximo do motivo do cancelamento (a coluna cancel_reason). */
     public static final int MAX_REASON = 140;
 

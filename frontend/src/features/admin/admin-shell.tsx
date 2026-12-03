@@ -19,6 +19,7 @@ import {
   QrCode,
   Receipt,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
   Star,
   Tv,
@@ -33,6 +34,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useMe } from "@/features/account/use-me";
+import { useDeliveryBoard } from "@/features/delivery/use-delivery-board";
 import { fetchLiveFloor } from "@/features/live/live-api";
 import { useLiveCount } from "@/features/live/use-live-count";
 import { LIVE_FLOOR_KEY } from "@/features/live/use-live-floor";
@@ -69,6 +71,7 @@ const LIVE: Item[] = [
   { href: "/painel/mesas", label: t.nav.floorLive, icon: LayoutGrid, roles: [...MANAGERS_AND_STAFF] },
   { href: "/painel/comandas", label: t.nav.openTabs, icon: Receipt, roles: [...MANAGERS_AND_STAFF] },
   { href: "/painel/balcao", label: t.nav.counter, icon: Beer, roles: [...MANAGERS_AND_STAFF] },
+  { href: "/painel/delivery", label: t.nav.deliveryBoard, icon: ShoppingBag, roles: [...MANAGERS_AND_STAFF] },
   { href: "/painel/avaliacoes", label: t.nav.ratings, icon: Star, roles: MANAGERS },
 ];
 
@@ -262,6 +265,18 @@ function useHasCounter(role: Role | undefined) {
   return floor.data?.tables.some((table) => table.kind === "COUNTER") === true;
 }
 
+/**
+ * "Delivery" aparece só com o delivery ligado (ADR 0016), com o número de pedidos esperando o
+ * aceite. Usa a mesma consulta do painel Delivery, que o tempo real mantém em dia.
+ */
+function useDeliveryWaiting(role: Role | undefined) {
+  const { board } = useDeliveryBoard(role !== undefined && role !== "KITCHEN");
+  return {
+    enabled: board.data?.enabled === true,
+    waiting: board.data?.orders.filter((order) => order.status === "RECEIVED").length ?? 0,
+  };
+}
+
 function ShellNav({
   pathname,
   role,
@@ -272,8 +287,11 @@ function ShellNav({
   onNavigate: () => void;
 }) {
   const counter = useHasCounter(role);
+  const delivery = useDeliveryWaiting(role);
   const allowed = (item: Item) =>
-    (!item.roles || (role !== undefined && item.roles.includes(role))) && (item.href !== "/painel/balcao" || counter);
+    (!item.roles || (role !== undefined && item.roles.includes(role))) &&
+    (item.href !== "/painel/balcao" || counter) &&
+    (item.href !== "/painel/delivery" || delivery.enabled);
   const live = useLiveCount(role);
   const units = useUnitComparison(role);
   const groups: { label: string | null; items: Item[] }[] = [
@@ -313,6 +331,14 @@ function ShellNav({
                     className="ml-auto flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
                   >
                     {live}
+                  </span>
+                )}
+                {href === "/painel/delivery" && delivery.waiting > 0 && (
+                  <span
+                    aria-label={t.nav.deliveryCount(delivery.waiting)}
+                    className="ml-auto flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
+                  >
+                    {delivery.waiting}
                   </span>
                 )}
               </Link>

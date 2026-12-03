@@ -30,6 +30,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -104,6 +105,18 @@ class OrderPersistenceAdapter implements OrderPort {
         return found.stream()
                 .map(o -> new OrderWithItems(toDomain(o), byOrder.getOrDefault(o.getId(), List.of())))
                 .toList();
+    }
+
+    @Override
+    public Map<OrderId, List<OrderItem>> findItemsOfOrders(EstablishmentId establishmentId,
+                                                         Collection<OrderId> orderIds) {
+        if (orderIds.isEmpty()) {
+            return Map.of();
+        }
+        establishmentFilter.enable(establishmentId);
+        return choices.toDomain(establishmentId.value(), items.findByEstablishmentIdAndOrderIdInOrderByPositionAsc(
+                        establishmentId.value(), orderIds.stream().map(OrderId::value).toList())).stream()
+                .collect(Collectors.groupingBy(OrderItem::orderId));
     }
 
     @Override

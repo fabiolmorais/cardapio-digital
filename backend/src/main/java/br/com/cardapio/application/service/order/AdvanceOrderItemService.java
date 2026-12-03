@@ -2,8 +2,10 @@ package br.com.cardapio.application.service.order;
 
 import br.com.cardapio.application.port.in.order.AdvanceOrderItemUseCase;
 import br.com.cardapio.application.port.in.order.OrderItemStep;
+import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
 import br.com.cardapio.application.port.out.order.OrderPort;
 import br.com.cardapio.application.port.out.realtime.EventPublisherPort;
+import br.com.cardapio.application.service.delivery.KitchenProgress;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.account.model.UserId;
 import br.com.cardapio.domain.order.event.OrderChanged;
@@ -22,11 +24,13 @@ import java.time.Instant;
 public class AdvanceOrderItemService implements AdvanceOrderItemUseCase {
 
     private final OrderPort orders;
+    private final DeliveryOrderPort deliveryOrders;
     private final EventPublisherPort events;
     private final Clock clock;
 
-    public AdvanceOrderItemService(OrderPort orders, EventPublisherPort events, Clock clock) {
+    public AdvanceOrderItemService(OrderPort orders, DeliveryOrderPort deliveryOrders, EventPublisherPort events, Clock clock) {
         this.orders = orders;
+        this.deliveryOrders = deliveryOrders;
         this.events = events;
         this.clock = clock;
     }
@@ -53,5 +57,7 @@ public class AdvanceOrderItemService implements AdvanceOrderItemUseCase {
             throw new OrderItemStateException("Este item acabou de mudar. Atualize a tela.");
         }
         events.publish(new OrderChanged(establishmentId, order.tableId(), order.id(), order.status(), now));
+        // O pedido de delivery fica pronto quando a cozinha termina o último item.
+        KitchenProgress.afterItemChange(deliveryOrders, orders, events, order, now);
     }
 }

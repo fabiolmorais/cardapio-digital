@@ -34,7 +34,7 @@ interface KitchenPrintJpaRepository extends JpaRepository<OrderItemJpaEntity, UU
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.PrintJobRow(
                        o.id, o.number, o.tableId, t.label, s.name, min(i.createdAt),
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
@@ -61,7 +61,7 @@ interface KitchenPrintJpaRepository extends JpaRepository<OrderItemJpaEntity, UU
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.PrintJobRow(
                        o.id, o.number, o.tableId, t.label, s.name, min(i.canceledAt),
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
@@ -88,7 +88,7 @@ interface KitchenPrintJpaRepository extends JpaRepository<OrderItemJpaEntity, UU
     @Query(value = """
             SELECT new br.com.cardapio.adapter.out.persistence.order.PrintJobRow(
                        o.id, o.number, o.tableId, t.label, s.name, max(i.printedAt),
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderItemJpaEntity i
               JOIN OrderJpaEntity o ON o.id = i.orderId
@@ -133,7 +133,7 @@ interface KitchenPrintJpaRepository extends JpaRepository<OrderItemJpaEntity, UU
     @Query("""
             SELECT new br.com.cardapio.adapter.out.persistence.order.PrintJobRow(
                        o.id, o.number, o.tableId, t.label, s.name, o.createdAt,
-                       CASE WHEN tb.channel = 'COUNTER' THEN tb.customerName ELSE NULL END,
+                       CASE WHEN tb.channel <> 'TABLE' THEN tb.customerName ELSE NULL END,
                        CASE WHEN tb.channel = 'COUNTER' THEN tb.cardNumber ELSE NULL END)
               FROM OrderJpaEntity o
               JOIN TabJpaEntity tb ON tb.id = o.tabId

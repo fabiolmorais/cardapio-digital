@@ -1,5 +1,6 @@
 package br.com.cardapio.application.service.order;
 
+import br.com.cardapio.support.NoDeliveryOrders;
 import br.com.cardapio.support.InMemoryTabMoves;
 import br.com.cardapio.support.InMemoryProductOptions;
 import br.com.cardapio.application.port.in.order.BillSummary;
@@ -87,7 +88,7 @@ class TabServicesTest {
     }
 
     private void deliverAll(TableOrder order) {
-        order.items().forEach(i -> new AdvanceOrderItemService(fakes, published::add, clock)
+        order.items().forEach(i -> new AdvanceOrderItemService(fakes, new NoDeliveryOrders(), published::add, clock)
                 .advance(sakura, i.id(), OrderItemStep.DELIVER, carlos));
     }
 

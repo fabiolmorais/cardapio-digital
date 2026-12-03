@@ -2,6 +2,9 @@ package br.com.cardapio.application.service.push;
 
 import br.com.cardapio.application.port.out.push.PushSenderPort;
 import br.com.cardapio.application.port.out.push.PushSubscriptionPort;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
+import br.com.cardapio.domain.delivery.model.DeliveryOrderId;
+import br.com.cardapio.domain.delivery.model.DeliveryStatus;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.account.model.UserId;
 import br.com.cardapio.domain.call.event.CallChanged;
@@ -143,6 +146,27 @@ class PushServicesTest {
         assertThat(message.body()).isEqualTo("Pediu a conta");
         assertThat(message.url()).isEqualTo("/painel");
         assertThat(message.tag()).startsWith("call-");
+    }
+
+    @Test
+    void aDeliveryOrderToAcceptOpensTheDeliveryScreen() {
+        subscribed("STAFF", "carlos");
+        subscribed("KITCHEN", "kenji");
+        DeliveryOrderId id = DeliveryOrderId.newId();
+
+        // Aceito (sozinho ou por alguém), pronto ou retirado: ninguém precisa correr.
+        notify.notify(new DeliveryOrderChanged(sakura, id, DeliveryStatus.ACCEPTED, NOW));
+        notify.notify(new DeliveryOrderChanged(sakura, id, DeliveryStatus.READY, NOW));
+        assertThat(sender.sent).isEmpty();
+
+        notify.notify(new DeliveryOrderChanged(sakura, id, DeliveryStatus.RECEIVED, NOW));
+        assertThat(sender.sent).singleElement().satisfies(e -> {
+            assertThat(e.getKey().getPath()).isEqualTo("/fcm/send/carlos");
+            assertThat(e.getValue().title()).isEqualTo("Delivery");
+            assertThat(e.getValue().body()).isEqualTo("Pedido novo para aceitar");
+            assertThat(e.getValue().url()).isEqualTo("/painel/delivery");
+            assertThat(e.getValue().tag()).isEqualTo("delivery-" + id.value());
+        });
     }
 
     @Test

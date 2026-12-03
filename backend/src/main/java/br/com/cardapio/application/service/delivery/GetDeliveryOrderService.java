@@ -12,6 +12,7 @@ import br.com.cardapio.domain.delivery.exception.DeliveryOrderNotFoundException;
 import br.com.cardapio.domain.delivery.model.DeliveryOrder;
 import br.com.cardapio.domain.delivery.model.DeliverySettings;
 import br.com.cardapio.domain.order.model.OrderItemStatus;
+import br.com.cardapio.domain.order.model.Tab;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -55,7 +56,9 @@ public class GetDeliveryOrderService implements GetDeliveryOrderUseCase {
                 delivery.kind(), delivery.status(), delivery.placedAt(), delivery.acceptedAt(), delivery.readyAt(),
                 delivery.finishedAt(), delivery.refusedAt(), delivery.refusalReason(), delivery.readyBy(),
                 pickupAddress, delivery.payment(),
-                delivery.changeFor() == null ? null : delivery.changeFor().cents(), delivery.total().cents(),
+                delivery.changeFor() == null ? null : delivery.changeFor().cents(),
+                // O total de agora: um item cancelado pelo restaurante sai da conta.
+                placed.items().isEmpty() ? delivery.total().cents() : Tab.totalOf(placed.items()).cents(),
                 placed.items().stream()
                         .map(i -> new DeliveryOrderView.Item(i.quantity(), i.productName(), i.choices(), i.note(),
                                 i.unitPrice().cents(), i.status() == OrderItemStatus.CANCELED))

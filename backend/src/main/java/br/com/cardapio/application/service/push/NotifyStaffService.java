@@ -7,12 +7,14 @@ import br.com.cardapio.application.port.out.push.PushSenderPort;
 import br.com.cardapio.application.port.out.push.PushSubscriptionPort;
 import br.com.cardapio.domain.call.event.CallChanged;
 import br.com.cardapio.domain.call.model.CallStatus;
+import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
+import br.com.cardapio.domain.delivery.model.DeliveryStatus;
 import br.com.cardapio.domain.floor.model.DiningTable;
 import br.com.cardapio.domain.order.event.OrderChanged;
 import br.com.cardapio.domain.order.model.OrderStatus;
 import br.com.cardapio.domain.push.model.PushMessage;
-import br.com.cardapio.domain.rating.event.LowRatingReceived;
 import br.com.cardapio.domain.push.model.PushSubscription;
+import br.com.cardapio.domain.rating.event.LowRatingReceived;
 import br.com.cardapio.domain.shared.event.DomainEvent;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,8 @@ public class NotifyStaffService implements NotifyStaffUseCase {
     static final List<String> MANAGER_ROLES = List.of("OWNER", "MANAGER");
     /** O toque na notificação abre o painel (o app instalado). */
     static final String PANEL = "/painel";
+    /** O pedido de delivery abre a tela Delivery do painel. */
+    static final String DELIVERY = "/painel/delivery";
 
     private final DiningTablePort tables;
     private final PushSubscriptionPort subscriptions;
@@ -40,7 +44,8 @@ public class NotifyStaffService implements NotifyStaffUseCase {
 
     /**
      * Só o que pede alguém indo à mesa: o chamado que acabou de chegar (ou que mudou a forma de
-     * pagamento), o pedido parado na confirmação do garçom e, só para dono e gerente, a nota baixa no
+     * pagamento), o pedido parado na confirmação do garçom, o pedido de delivery para aceitar e, só para
+     * dono e gerente, a nota baixa no
      * atendimento (RF40). A tag é a do chamado, do pedido ou da avaliação: um
      * aviso repetido substitui o anterior no aparelho, em vez de empilhar.
      */
@@ -57,6 +62,11 @@ public class NotifyStaffService implements NotifyStaffUseCase {
                     new PushMessage("Mesa " + table, "Pedido para confirmar", PANEL, "order-" + o.orderId().value()));
             default -> Optional.empty();
         };
+        // O pedido de delivery que espera o aceite (com o aceite automático, ele já chega aceito).
+        if (event instanceof DeliveryOrderChanged d && d.status() == DeliveryStatus.RECEIVED) {
+            message = Optional.of(new PushMessage("Delivery", "Pedido novo para aceitar", DELIVERY,
+                    "delivery-" + d.deliveryOrderId().value()));
+        }
         if (event instanceof LowRatingReceived r) {
             message = tables.find(r.establishmentId(), r.tableId()).map(DiningTable::label).map(table ->
                     new PushMessage("Mesa " + table, "Nota " + r.stars() + " no atendimento", PANEL,
