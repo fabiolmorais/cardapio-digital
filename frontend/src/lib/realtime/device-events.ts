@@ -1,4 +1,5 @@
 import { baseUrl } from "@/lib/api/base";
+import { DESKTOP_PAUSE_AFTER_MS, pauseWhenHidden } from "./pause-when-hidden";
 import type { ServerEvent } from "./sse-parser";
 
 /** Quanto esperar para abrir o canal de novo quando o servidor o recusa. */
@@ -10,7 +11,8 @@ const REOPEN_MS = 5000;
  * ele envia sozinho (withCredentials), sem cabeçalho nenhum.
  *
  * Se a conexão só cair, o EventSource reconecta sozinho. Se o servidor recusar (a TV foi
- * desvinculada), ele desiste: aqui tentamos de novo depois de um tempo.
+ * desvinculada), ele desiste: aqui tentamos de novo depois de um tempo. Escondida por 12 h (a TV
+ * esquecida com a aba atrás de outra), solta a conexão e volta a abrir quando a tela aparece.
  *
  * Devolve a função que desliga.
  */
@@ -43,9 +45,20 @@ export function connectTvEvents(
     };
   }
 
+  function close() {
+    clearTimeout(reopen);
+    source?.close();
+    source = null;
+    onConnectedChange(false);
+  }
+
   open();
+  const stopPausing = pauseWhenHidden(DESKTOP_PAUSE_AFTER_MS, close, () => {
+    if (!stopped) open();
+  });
   return () => {
     stopped = true;
+    stopPausing();
     clearTimeout(reopen);
     source?.close();
     onConnectedChange(false);

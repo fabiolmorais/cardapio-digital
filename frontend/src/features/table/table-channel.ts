@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { baseUrl } from "@/lib/api/base";
+import { PHONE_PAUSE_AFTER_MS, pauseWhenHidden } from "@/lib/realtime/pause-when-hidden";
 import { startVisit } from "./table-calls";
 
 /** Sem o tempo real (conexão caída), a página volta a perguntar de tempos em tempos. */
@@ -61,8 +62,23 @@ function openChannel(token: string): Channel {
   void startVisit(token).then(() => {
     if (!stopped) open();
   });
+  // Celular no bolso ou outro app na frente: depois de 2 min, solta a conexão. Ao voltar, abre de
+  // novo (se a sessão venceu nesse meio-tempo, o onerror renova a visita) e tudo busca de novo.
+  const stopPausing = pauseWhenHidden(
+    PHONE_PAUSE_AFTER_MS,
+    () => {
+      window.clearTimeout(reopen);
+      source?.close();
+      source = null;
+      channel.live = false;
+    },
+    () => {
+      if (!stopped && !source) open();
+    },
+  );
   channel.stop = () => {
     stopped = true;
+    stopPausing();
     window.clearTimeout(reopen);
     source?.close();
   };
