@@ -1,0 +1,30 @@
+# O front do staging no Fly.io (ADR 0018), em https://staging.ohchefe.app.br.
+# Aqui só o que não é segredo. O workflow Deploy staging passa os argumentos de build.
+app = "ohchefe-web-staging"
+primary_region = "gru"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # O servidor do Next chama a API pelo endereço público: a rede interna do Fly (.internal) não
+  # passa pelo proxy e não acorda a máquina do back quando ela está dormindo.
+  API_URL = "https://api.staging.ohchefe.app.br"
+  SENTRY_ENVIRONMENT = "staging"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Dorme sem uso e volta em ~1 s no primeiro acesso, como o back. Sem verificação de saúde pelo
+  # proxy: ela acordava a máquina a cada suspensão (03/12/2026). Quem confere o deploy é o workflow.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

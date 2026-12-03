@@ -41,14 +41,17 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // No Docker do Fly.io (ADR 0018): um servidor Node pequeno, só com o que roda. Fora dele (local,
+  // CI e e2e), o "next start" de sempre.
+  output: process.env.NEXT_OUTPUT_STANDALONE === "1" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
   // Só em desenvolvimento: libera o acesso pelo IP da rede local (testar no celular).
   allowedDevOrigins: (process.env.DEV_ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
   compiler: {
-    // O iPhone com iOS 15 (ADR 0009): logo depois da compilação, antes de a Vercel copiar os
-    // arquivos. O Sentry encadeia o envio dos source maps depois deste.
+    // O iPhone com iOS 15 (ADR 0009): logo depois da compilação, antes de o build copiar os
+    // arquivos para o servidor. O Sentry encadeia o envio dos source maps depois deste.
     runAfterProductionCompile: async ({ distDir }) => adjustForOldSafari(distDir),
   },
   turbopack: {
@@ -64,7 +67,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-// Envia source maps ao Sentry só quando houver SENTRY_AUTH_TOKEN (CI/Vercel).
+// Envia source maps ao Sentry só quando houver SENTRY_AUTH_TOKEN (no build do Docker, como segredo).
 export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
