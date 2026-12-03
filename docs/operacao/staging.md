@@ -4,7 +4,7 @@ O staging é a cópia do sistema na internet onde tudo é validado antes da prod
 
 | Parte | Onde | Endereço |
 | --- | --- | --- |
-| Front | Vercel, projeto `cardapio-digital`, ambiente `staging` | `https://staging.ohchefe.app.br` |
+| Front | Fly.io, app `ohchefe-web-staging` (São Paulo), desde o ADR 0018 | `https://staging.ohchefe.app.br` |
 | Back | Fly.io, app `ohchefe-api-staging` (São Paulo) | `https://api.staging.ohchefe.app.br` |
 | Banco | Neon, projeto `ohchefe`, branch `staging` | (segredo `DB_URL`) |
 | Fotos | R2, bucket `ohchefe-fotos-staging` | `https://fotos-staging.ohchefe.app.br` |
@@ -15,7 +15,7 @@ O staging é a cópia do sistema na internet onde tudo é validado antes da prod
 ## Como o código chega lá
 
 - **Back:** o merge na `main` roda o CI; com ele verde, o workflow `Deploy staging` publica no Fly (`backend/fly.staging.toml`). Ele só roda com a variável do GitHub `FLY_STAGING_ENABLED=true` e usa o segredo `FLY_API_TOKEN` do ambiente `staging` (um token de deploy só deste app).
-- **Front:** a Vercel publica a `main` no ambiente `staging` (Branch Tracking). O ambiente **Production** da Vercel acompanha a branch `producao`, que só vai existir na publicação da produção.
+- **Front:** o mesmo workflow `Deploy staging` publica no Fly (`frontend/fly.staging.toml` e `frontend/Dockerfile`), com a variável `FLY_WEB_STAGING_ENABLED=true` e o segredo `FLY_WEB_API_TOKEN` (um token de deploy só do app do front). Sem prévia por pull request (ADR 0018).
 - O Flyway roda na subida do back, com o usuário dono das tabelas (`cardapio_owner`); a aplicação usa o `cardapio_app`, que não altera a estrutura.
 
 ## Configuração do back
@@ -78,34 +78,37 @@ Os comandos abaixo nunca mostram os valores na tela nem os gravam no histórico 
 
 4. Confira só os nomes (o Fly nunca mostra os valores): `fly secrets list -a ohchefe-api-staging`.
 
-## Configuração do front (Vercel)
+## Configuração do front (Fly.io)
 
-No projeto `cardapio-digital`:
+O que não é segredo fica no `frontend/fly.staging.toml` (o `API_URL` do servidor e o ambiente do Sentry) e nos argumentos de build do workflow (as `NEXT_PUBLIC_*`, que ficam gravadas no JavaScript do navegador: depois de mudar, publique de novo).
 
-1. **Settings → Environments → Production → Branch Tracking:** troque a branch para `producao`.
-2. **Settings → Environments → Create Environment:** `staging`, com **Branch Tracking** na `main` e o domínio `staging.ohchefe.app.br`.
-3. **Settings → Environment Variables**, só no ambiente `staging`:
+1. Crie o app: `fly apps create ohchefe-web-staging`.
+2. O DSN do Sentry para o servidor do Next (o mesmo do projeto `ohchefe-web`; não é segredo, mas fica fora do Git):
+   `fly secrets set --stage -a ohchefe-web-staging SENTRY_DSN=<o DSN do ohchefe-web>`.
+3. Um token de deploy só deste app: `fly tokens create deploy -a ohchefe-web-staging`. No GitHub, ambiente `staging`, cadastre-o como o segredo `FLY_WEB_API_TOKEN`.
+4. No GitHub (Settings → Secrets and variables → Actions):
 
-   | Variável | Valor |
-   | --- | --- |
-   | `API_URL` | `https://api.staging.ohchefe.app.br` |
-   | `NEXT_PUBLIC_API_URL` | `https://api.staging.ohchefe.app.br` |
-   | `SENTRY_DSN` e `NEXT_PUBLIC_SENTRY_DSN` | o DSN do projeto `ohchefe-web` |
-   | `SENTRY_ENVIRONMENT` e `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | `staging` |
-   | `SENTRY_ORG` | `ohchefe` |
-   | `SENTRY_PROJECT` | `ohchefe-web` |
-   | `SENTRY_AUTH_TOKEN` | o Organization Token do Sentry, marcado como **Sensitive** |
+   | Onde | Nome | Valor |
+   | --- | --- | --- |
+   | Variável do repositório | `FLY_WEB_STAGING_ENABLED` | `true` |
+   | Variável do repositório | `WEB_SENTRY_DSN` | o DSN do projeto `ohchefe-web` |
+   | Variável do repositório | `SENTRY_ORG` | `ohchefe` |
+   | Segredo do ambiente `staging` | `SENTRY_AUTH_TOKEN` | o Organization Token do Sentry (envio dos source maps) |
 
-   As `NEXT_PUBLIC_*` entram no JavaScript na hora do build: depois de mudar, publique de novo.
+5. O primeiro deploy sai com o próximo merge na `main` (ou rodando de novo o último `Deploy staging`).
+6. **Troca do domínio, sem tirar o site do ar:**
+   1. `fly certs add staging.ohchefe.app.br -a ohchefe-web-staging`. O Fly mostra um registro `_acme-challenge` para validar o domínio antes da troca: cadastre-o na Cloudflare (DNS only) e acompanhe com `fly certs check staging.ohchefe.app.br -a ohchefe-web-staging` até o certificado sair.
+   2. Na Cloudflare, troque o CNAME `staging` para `ohchefe-web-staging.fly.dev`.
+   3. Confira o site (abaixo). Só então tire o domínio do projeto da Vercel e cancele o plano.
 
 ## DNS (Cloudflare, zona `ohchefe.app.br`)
 
-Todos como **DNS only** (nuvem cinza): o Fly e a Vercel emitem o próprio certificado e precisam receber o tráfego direto.
+Todos como **DNS only** (nuvem cinza): o Fly emite o próprio certificado e precisa receber o tráfego direto.
 
 | Tipo | Nome | Valor |
 | --- | --- | --- |
 | CNAME | `api.staging` | `ohchefe-api-staging.fly.dev` |
-| CNAME | `staging` | o valor que a Vercel mostrar ao adicionar o domínio |
+| CNAME | `staging` | `ohchefe-web-staging.fly.dev` (ADR 0018) |
 
 Depois do primeiro deploy do back: `fly certs add api.staging.ohchefe.app.br -a ohchefe-api-staging` e `fly certs check api.staging.ohchefe.app.br -a ohchefe-api-staging` até o certificado sair.
 
@@ -120,6 +123,7 @@ https://api.staging.ohchefe.app.br/api/v1/webhooks/video?token=<VIDEO_WEBHOOK_TO
 ## Conferência depois de publicar
 
 - `https://api.staging.ohchefe.app.br/actuator/health` responde `{"status":"UP"}`, e `/v3/api-docs` responde 404.
+- `https://staging.ohchefe.app.br` abre pelo Fly (`fly logs -a ohchefe-web-staging` mostra o acesso), com os planos na página inicial.
 - Criar conta, entrar, cadastrar produto com foto e com vídeo (o vídeo fica pronto sozinho pelo webhook).
 - Abrir a mesa pelo QR Code no celular (4G), chamar o garçom e fazer pedido: o painel recebe em menos de 2 s.
 - "Esqueci a senha": o e-mail chega, vindo de `avisos.ohchefe.app.br`.

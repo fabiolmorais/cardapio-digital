@@ -1,7 +1,7 @@
 name: Deploy staging
 
-# Publica o back-end no Fly.io depois que o CI passa na main.
-# O front é publicado pela integração da Vercel com o GitHub (preview em PR, staging na main).
+# Publica o back e o front no Fly.io depois que o CI passa na main (o front saiu da Vercel no ADR
+# 0018). Cada um tem a sua variável de ligar e o seu token de deploy.
 on:
   workflow_run:
     workflows: [CI]
@@ -48,4 +48,50 @@ jobs:
             sleep 10
           done
           echo "::error::O back não respondeu em /actuator/health/readiness depois do deploy"
+          exit 1
+
+  # O front no Fly.io (ADR 0018), no lugar da Vercel. Roda junto com o back, depois do CI verde na
+  # main. Só com a variável FLY_WEB_STAGING_ENABLED=true e o token do app do front.
+  frontend:
+    if: github.event.workflow_run.conclusion == 'success' && vars.FLY_WEB_STAGING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy no Fly (até 3 tentativas)
+        run: |
+          for attempt in 1 2 3; do
+            if flyctl deploy --remote-only --config fly.staging.toml \
+                --build-arg NEXT_PUBLIC_API_URL=https://api.staging.ohchefe.app.br \
+                --build-arg NEXT_PUBLIC_SENTRY_DSN="$WEB_SENTRY_DSN" \
+                --build-arg NEXT_PUBLIC_SENTRY_ENVIRONMENT=staging \
+                --build-arg SENTRY_ORG="$SENTRY_ORG" \
+                --build-arg SENTRY_PROJECT=ohchefe-web \
+                --build-secret SENTRY_AUTH_TOKEN="$SENTRY_AUTH_TOKEN"; then
+              exit 0
+            fi
+            echo "::warning::Deploy do front falhou na tentativa $attempt; tentando de novo em 30 s"
+            sleep 30
+          done
+          exit 1
+        working-directory: frontend
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_WEB_API_TOKEN }}
+          # A chave pública do Sentry do front (não é segredo) e a organização.
+          WEB_SENTRY_DSN: ${{ vars.WEB_SENTRY_DSN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          # O envio dos source maps: segredo de build, não fica na imagem.
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      - name: Confere se o front respondeu
+        run: |
+          for attempt in $(seq 1 18); do
+            if curl -sf --max-time 15 -o /dev/null https://staging.ohchefe.app.br/entrar; then
+              echo "O front respondeu"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::O front não respondeu em https://staging.ohchefe.app.br/entrar depois do deploy"
           exit 1
