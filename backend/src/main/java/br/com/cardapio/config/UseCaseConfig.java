@@ -1,5 +1,10 @@
 package br.com.cardapio.config;
 
+import br.com.cardapio.application.port.in.delivery.GetDeliverySettingsUseCase;
+import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCase;
+import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
+import br.com.cardapio.application.service.delivery.GetDeliverySettingsService;
+import br.com.cardapio.application.service.delivery.UpdateDeliverySettingsService;
 import br.com.cardapio.application.port.in.rating.ManageRatingsUseCase;
 import br.com.cardapio.application.port.in.rating.RateServiceUseCase;
 import br.com.cardapio.application.port.out.rating.RatingPort;
@@ -960,6 +965,18 @@ class UseCaseConfig {
     @Bean
     UpdateOrderSettingsUseCase updateOrderSettingsUseCase(OrderSettingsPort orderSettingsPort, Clock clock) {
         return new UpdateOrderSettingsService(orderSettingsPort, clock);
+    }
+
+    // Delivery e retirada (ADR 0016)
+    @Bean
+    GetDeliverySettingsUseCase getDeliverySettingsUseCase(DeliverySettingsPort deliverySettingsPort, Clock clock) {
+        return new GetDeliverySettingsService(deliverySettingsPort, clock);
+    }
+
+    @Bean
+    UpdateDeliverySettingsUseCase updateDeliverySettingsUseCase(DeliverySettingsPort deliverySettingsPort,
+                                                                Clock clock) {
+        return new UpdateDeliverySettingsService(deliverySettingsPort, clock);
     }
 
     // A cozinha e a confirmação do garçom (Guia 19)

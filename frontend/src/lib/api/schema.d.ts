@@ -377,6 +377,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As configurações do delivery (os padrões, desligado, se nunca mudadas) */
+        get: operations["getDeliverySettings"];
+        /** Troca as configurações do delivery */
+        put: operations["updateDeliverySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/units": {
         parameters: {
             query?: never;
@@ -3645,6 +3663,53 @@ export interface components {
              * @example #B8361A
              */
             textOnLight: string;
+        };
+        DeliveryHours: {
+            /** @enum {string} */
+            day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+            /** @example 18:00 */
+            opens: string;
+            /**
+             * @description Antes de abrir quer dizer que passa da meia-noite
+             * @example 23:30
+             */
+            closes: string;
+        };
+        DeliverySettingsRequest: {
+            /** @description O delivery ligado: o link do cardápio aceita pedidos nos horários */
+            enabled: boolean;
+            /**
+             * @description Onde o cliente busca o pedido; obrigatório para ligar
+             * @example Rua das Flores, 120
+             */
+            pickupAddress?: string;
+            /**
+             * Format: int32
+             * @description O tempo de preparo padrão, em minutos
+             * @example 30
+             */
+            prepMinutes: number;
+            /** @description As formas de pagamento aceitas na retirada */
+            payOnPickup: ("PIX" | "CARD" | "CASH")[];
+            /** @description O pedido vai direto para a cozinha, com o tempo padrão */
+            autoAccept: boolean;
+            /** @description Pagar na retirada só quem já recebeu um pedido */
+            payOnPickupKnownOnly: boolean;
+            /** @description Os horários da semana, no relógio do restaurante */
+            hours: components["schemas"]["DeliveryHours"][];
+        };
+        DeliverySettings: {
+            enabled: boolean;
+            /** @description Ligado, mas sem aceitar pedidos novos agora */
+            paused: boolean;
+            /** @description Onde o cliente busca o pedido */
+            pickupAddress?: string;
+            /** Format: int32 */
+            prepMinutes: number;
+            payOnPickup: ("PIX" | "CARD" | "CASH")[];
+            autoAccept: boolean;
+            payOnPickupKnownOnly: boolean;
+            hours: components["schemas"]["DeliveryHours"][];
         };
         /** @description Uma unidade nova da empresa */
         CreateUnitRequest: {
@@ -8249,6 +8314,59 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getDeliverySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description As configurações */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverySettings"];
+                };
+            };
+        };
+    };
+    updateDeliverySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliverySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Salvas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverySettings"];
+                };
+            };
+            /** @description Um valor inválido: endereço ou pagamento faltando para ligar, horários que se cruzam */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverySettings"];
                 };
             };
         };

@@ -2,6 +2,7 @@
 
 import {
   Beer,
+  Bike,
   BellRing,
   BookOpen,
   Building2,
@@ -90,6 +91,7 @@ const MANAGEMENT: Item[] = [
   { href: "/admin/rodizios", label: t.nav.rodizios, icon: UtensilsCrossed },
   { href: "/admin/marca", label: t.nav.brand, icon: Palette },
   { href: "/admin/presenca", label: t.nav.presence, icon: ShieldCheck },
+  { href: "/admin/delivery", label: t.nav.delivery, icon: Bike },
   { href: "/admin/equipe", label: t.nav.team, icon: Users },
   {
     href: "/admin/relatorios",

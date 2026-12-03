@@ -51,6 +51,16 @@ SELECT json_build_object(
                                                   FROM option_item i WHERE i.option_group_id = g.id), '[]'))
                           ORDER BY g.name)
                           FROM option_group g WHERE g.establishment_id = e.id), '[]'),
+    'delivery', (SELECT json_build_object('ligado', d.enabled, 'endereco_retirada', d.pickup_address,
+                                         'preparo_minutos', d.prep_minutes, 'pix', d.pay_pix,
+                                         'cartao', d.pay_card, 'dinheiro', d.pay_cash,
+                                         'horarios', COALESCE((SELECT json_agg(json_build_object(
+                                                                   'dia', h.day_of_week, 'abre', h.opens,
+                                                                   'fecha', h.closes)
+                                                                   ORDER BY h.day_of_week, h.opens)
+                                                               FROM delivery_hours h
+                                                               WHERE h.establishment_id = e.id), '[]'))
+                 FROM delivery_settings d WHERE d.establishment_id = e.id),
     'rodizios', COALESCE((SELECT json_agg(json_build_object('nome', r.name, 'tipo', r.type, 'ativo', r.active)
                                           ORDER BY r.created_at)
                           FROM rodizio r WHERE r.establishment_id = e.id), '[]'),
