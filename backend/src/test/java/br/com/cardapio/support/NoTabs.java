@@ -94,6 +94,10 @@ public final class NoTabs implements TabPort, OrderSettingsPort {
     }
 
     @Override
+    public void insertOffPremises(Tab tab) {
+    }
+
+    @Override
     public boolean saveGuest(Tab tab) {
         return false;
     }

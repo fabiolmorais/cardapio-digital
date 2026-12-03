@@ -35,6 +35,9 @@ public interface TabPort {
      */
     boolean insertAtCounter(Tab tab);
 
+    /** Abre a comanda de um pedido de delivery ou de retirada (ADR 0016), já com o nome do cliente. */
+    void insertOffPremises(Tab tab);
+
     /** Grava o nome e o cartão da comanda aberta. false: o cartão já está em outra comanda aberta. */
     boolean saveGuest(Tab tab);
 

@@ -18,7 +18,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
  * paginada, e o teto de 500 produtos (Product.MAX_PER_ESTABLISHMENT) mantém o tamanho sob controle.
  */
 @Schema(name = "PublicMenu")
-record PublicMenuResponse(
+public record PublicMenuResponse(
         @Schema(requiredMode = REQUIRED) List<Category> categories,
         @Schema(requiredMode = REQUIRED, description = "Os mais pedidos dos últimos 30 dias (ids, do mais pedido); "
                 + "vazio enquanto houver menos de 3") List<UUID> mostOrdered,
@@ -104,7 +104,7 @@ record PublicMenuResponse(
     ) {
     }
 
-    static PublicMenuResponse from(PublicMenu menu) {
+    public static PublicMenuResponse from(PublicMenu menu) {
         // Cada grupo uma vez só, na ordem em que aparece no cardápio.
         Map<UUID, OptionDtos.Group> groups = new LinkedHashMap<>();
         menu.categories().forEach(c -> c.products().forEach(p -> p.options().groups().forEach(g ->

@@ -97,4 +97,21 @@ class CounterTabTest {
         assertThat(TabChannel.PICKUP.isOffPremises()).isTrue();
         assertThat(TabChannel.COUNTER.isOffPremises()).isFalse();
     }
+
+    @Test
+    void thePickupTabOpensWithTheCustomerNameAndItsOrderWaitsForTheRestaurant() {
+        DiningTableId pickup = DiningTableId.newId();
+        Tab tab = Tab.openOffPremises(SAKURA, pickup, TabChannel.PICKUP, "João", NOW);
+        assertThat(tab.channel()).isEqualTo(TabChannel.PICKUP);
+        assertThat(tab.guest().name()).isEqualTo("João");
+        assertThat(tab.guest().card()).isNull();
+        assertThatThrownBy(() -> Tab.openOffPremises(SAKURA, pickup, TabChannel.COUNTER, "João", NOW))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        var customer = br.com.cardapio.domain.customer.model.CustomerId.newId();
+        Order order = Order.placeForCustomer(SAKURA, tab.id(), pickup, customer, 12, NOW);
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_APPROVAL);
+        assertThat(order.origin()).isEqualTo(new OrderOrigin.Customer(customer));
+        assertThat(order.byStaff()).isFalse();
+    }
 }

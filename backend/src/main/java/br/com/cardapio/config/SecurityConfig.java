@@ -105,6 +105,15 @@ class SecurityConfig {
                         // O vídeo do prato (Guia 22): o aviso do serviço de vídeo (vale só com o token
                         // secreto, conferido no controller) e o serviço de vídeo falso do desenvolvimento
                         // (as rotas só existem com app.video.provider=fake; o envio vale com a assinatura).
+                        // O link do delivery (ADR 0016, D1.2): sem login. O slug diz o restaurante; o cookie do
+                        // celular confirmado diz o cliente (o caso de uso exige o cookie para enviar o pedido).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/delivery/*/phone-codes",
+                                "/api/v1/public/delivery/*/phone-codes/confirm",
+                                "/api/v1/public/delivery/*/orders").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/public/delivery/*/customer").permitAll()
+                        // A caixa de saída local das mensagens (só existe com app.messaging.provider=outbox, que
+                        // só sobe com banco local): o código do celular para testar sem WhatsApp.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/dev/outbox").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/webhooks/video").permitAll()
                         .requestMatchers("/api/v1/dev/fake-video/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/signup").permitAll()

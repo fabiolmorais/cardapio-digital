@@ -882,6 +882,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/delivery/{slug}/phone-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Manda o código de 6 números para o celular, em nome do restaurante */
+        post: operations["requestDeliveryPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/phone-codes/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confere o código: certo, o celular fica identificado por 90 dias (cookie delivery_customer) */
+        post: operations["confirmDeliveryPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envia o pedido de retirada (o restaurante aceita depois) */
+        post: operations["placeDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -2331,6 +2382,58 @@ export interface paths {
         };
         /** O cardápio do restaurante da mesa: categorias com produtos, preços e a foto de capa */
         get: operations["getPublicMenu"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O link do delivery: a marca, se aceita pedidos agora, a retirada e o cardápio */
+        get: operations["getStorefront"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quem está identificado neste celular */
+        get: operations["getDeliveryCustomer"];
+        put?: never;
+        post?: never;
+        /** "Não é você?": este celular deixa de estar identificado */
+        delete: operations["forgetDeliveryCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery-orders/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O pedido de delivery ou de retirada, para o cliente acompanhar */
+        get: operations["getDeliveryOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4384,6 +4487,63 @@ export interface components {
              * @example 4719
              */
             releaseCode?: string;
+        };
+        /** @description O celular e o nome de quem vai pedir */
+        RequestPhoneCodeRequest: {
+            /** @example (11) 98765-4321 */
+            phone: string;
+            /** @example João */
+            name: string;
+        };
+        /** @description O código de 6 números que chegou no celular */
+        ConfirmPhoneCodeRequest: {
+            /** @example (11) 98765-4321 */
+            phone: string;
+            /** @example 391827 */
+            code: string;
+        };
+        /** @description Quem está identificado neste celular, no link deste restaurante */
+        DeliveryCustomer: {
+            /** @description false: o celular ainda não foi confirmado */
+            identified: boolean;
+            /**
+             * @description null sem identificação
+             * @example João
+             */
+            name?: string;
+            /**
+             * @description Só os 4 últimos números; null sem identificação
+             * @example (11) •••••-4321
+             */
+            maskedPhone?: string;
+            /** @description Já recebeu um pedido neste restaurante */
+            known: boolean;
+        };
+        /** @description A sacola: os itens, como no pedido da mesa, e o pagamento */
+        PlaceDeliveryOrderRequest: {
+            items: components["schemas"]["PlaceOrderLine"][];
+            /**
+             * @description Como vai pagar na retirada
+             * @enum {string}
+             */
+            payment: "PIX" | "CARD" | "CASH";
+            /**
+             * Format: int64
+             * @description Para quanto levar troco, em centavos (só no dinheiro)
+             * @example 10000
+             */
+            changeForCents?: number;
+        };
+        /** @description O pedido enviado */
+        PlacedDeliveryOrder: {
+            /** @description Abre a página do pedido: /p/{token} */
+            token: string;
+            /**
+             * Format: int32
+             * @description O número para dizer no balcão
+             * @example 12
+             */
+            number: number;
         };
         /** @description O vídeo que o navegador vai enviar */
         VideoUploadRequest: {
@@ -6555,6 +6715,108 @@ export interface components {
         SseEmitter: {
             /** Format: int64 */
             timeout?: number;
+        };
+        /** @description O link do delivery do restaurante: a marca, a retirada e o cardápio */
+        Storefront: {
+            /** @example Sakura Sushi */
+            establishmentName: string;
+            brand: components["schemas"]["PublicBrand"];
+            /** @description Aceita pedidos agora */
+            open: boolean;
+            /**
+             * @description Até que horas aceita pedidos hoje; null fechado
+             * @example 23:00
+             */
+            closesAt?: string;
+            /** @example Rua das Flores, 120 */
+            pickupAddress: string;
+            /**
+             * Format: int32
+             * @description O tempo de preparo padrão, em minutos
+             * @example 30
+             */
+            prepMinutes: number;
+            /** @description As formas de pagamento aceitas na retirada */
+            payOnPickup: ("PIX" | "CARD" | "CASH")[];
+            /** @description Pagar na retirada só quem já recebeu um pedido */
+            payOnPickupKnownOnly: boolean;
+            menu: components["schemas"]["PublicMenu"];
+            /** @description Produtos do cardápio que não vão no delivery ("Só no salão") */
+            onlyInHouse: string[];
+        };
+        /** @description A página pública do pedido de delivery ou de retirada. Preços em centavos */
+        DeliveryOrder: {
+            /** @example Sakura Sushi */
+            establishmentName: string;
+            /** @enum {string} */
+            theme: "DARK" | "LIGHT";
+            /**
+             * @description Fundo dos botões, com texto branco
+             * @example #CC3F1C
+             */
+            primary: string;
+            /**
+             * @description Texto de destaque no tema em uso
+             * @example #FF8466
+             */
+            accent: string;
+            /**
+             * Format: int32
+             * @example 12
+             */
+            number: number;
+            /** @enum {string} */
+            kind: "PICKUP" | "DELIVERY";
+            /** @enum {string} */
+            status: "RECEIVED" | "ACCEPTED" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PICKED_UP" | "REFUSED" | "CANCELED";
+            /** Format: date-time */
+            placedAt: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /** Format: date-time */
+            readyAt?: string;
+            /**
+             * Format: date-time
+             * @description Quando foi entregue ou retirado
+             */
+            finishedAt?: string;
+            /** Format: date-time */
+            refusedAt?: string;
+            /** @description O motivo da recusa, escrito pelo restaurante */
+            refusalReason?: string;
+            /**
+             * Format: date-time
+             * @description A previsão de ficar pronto, depois do aceite
+             */
+            readyBy?: string;
+            /** @description Onde buscar, na retirada */
+            pickupAddress?: string;
+            /** @enum {string} */
+            payment: "PIX" | "CARD" | "CASH";
+            /** Format: int64 */
+            changeForCents?: number;
+            /** Format: int64 */
+            totalCents: number;
+            items: components["schemas"]["DeliveryOrderItem"][];
+        };
+        DeliveryOrderItem: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            quantity: number;
+            /** @example Uramaki Filadélfia */
+            name: string;
+            choices: components["schemas"]["ItemChoices"];
+            /** @example sem cebolinha */
+            note?: string;
+            /**
+             * Format: int64
+             * @example 3690
+             */
+            unitPriceCents: number;
+            /** @description O restaurante cancelou este item */
+            canceled: boolean;
         };
         PageResponseProduct: {
             content: components["schemas"]["Product"][];
@@ -9995,6 +10257,129 @@ export interface operations {
             };
             /** @description QR inválido, trocado ou mesa desativada */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    requestDeliveryPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestPhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Código enviado; vale por 10 minutos */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description O envio de mensagens não está disponível */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Códigos demais para o celular ou para a rede */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    confirmDeliveryPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmPhoneCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Celular confirmado; o cookie vai no Set-Cookie */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryCustomer"];
+                };
+            };
+            /** @description Código errado, vencido ou com tentativas demais */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    placeDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceDeliveryOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Pedido recebido */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedDeliveryOrder"];
+                };
+            };
+            /** @description Um item esgotou, saiu do cardápio ou é só do salão */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Fechado agora, celular não confirmado ou pagamento não aceito */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13888,6 +14273,114 @@ export interface operations {
                 };
             };
             /** @description QR inválido, trocado ou mesa desativada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getStorefront: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O restaurante */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Storefront"];
+                };
+            };
+            /** @description Link inexistente, ou o restaurante não ligou o delivery */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getDeliveryCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description identified = false sem o cookie, com ele vencido ou de outro restaurante */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryCustomer"];
+                };
+            };
+        };
+    };
+    forgetDeliveryCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O cookie sai */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O pedido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryOrder"];
+                };
+            };
+            /** @description Token inexistente */
             404: {
                 headers: {
                     [name: string]: unknown;

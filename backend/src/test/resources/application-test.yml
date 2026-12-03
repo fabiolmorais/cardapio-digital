@@ -10,6 +10,9 @@ springdoc:
   swagger-ui:
     enabled: true
 app:
+  # O código do celular no delivery chega na caixa de saída local (o teste lê dali).
+  messaging:
+    provider: outbox
   # O serviço de vídeo falso, na própria aplicação (o Bunny é o padrão desde o Guia 34).
   video:
     provider: fake

@@ -2,6 +2,7 @@ package br.com.cardapio.domain.order.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.account.model.UserId;
+import br.com.cardapio.domain.customer.model.CustomerId;
 import br.com.cardapio.domain.floor.model.DiningTableId;
 import br.com.cardapio.domain.order.exception.OrderStateException;
 import br.com.cardapio.domain.tablesession.model.TableSession;
@@ -69,6 +70,16 @@ public record Order(
                                      int number, UUID clientRequestId, boolean duplicateConfirmed, Instant now) {
         return new Order(OrderId.newId(), establishmentId, tabId, tableId, new OrderOrigin.Staff(by), number,
                 OrderStatus.SENT, now, null, null, Objects.requireNonNull(clientRequestId), duplicateConfirmed);
+    }
+
+    /**
+     * O pedido do cliente do delivery ou da retirada (ADR 0016): nasce parado, e só vai para a cozinha
+     * quando o restaurante aceita.
+     */
+    public static Order placeForCustomer(EstablishmentId establishmentId, TabId tabId, DiningTableId placeId,
+                                         CustomerId customerId, int number, Instant now) {
+        return new Order(OrderId.newId(), establishmentId, tabId, placeId, new OrderOrigin.Customer(customerId),
+                number, OrderStatus.PENDING_APPROVAL, now, null, null, null, false);
     }
 
     public boolean byStaff() {

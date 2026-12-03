@@ -98,6 +98,18 @@ SELECT json_build_object(
                           ORDER BY tb.opened_at)
                           FROM tab tb JOIN dining_table t ON t.id = tb.table_id
                           WHERE tb.establishment_id = e.id), '[]'),
+    -- Os clientes do delivery e da retirada (ADR 0016): o nome e o telefone que eles informaram.
+    'clientes', COALESCE((SELECT json_agg(json_build_object(
+                              'nome', c.name, 'telefone', c.phone, 'cadastrado_em', c.created_at,
+                              'visto_em', c.last_seen_at,
+                              'pedidos', COALESCE((SELECT json_agg(json_build_object(
+                                                       'tipo', d.kind, 'status', d.status, 'feito_em', d.placed_at,
+                                                       'pagamento', d.payment_method,
+                                                       'total_centavos', d.total_cents)
+                                                       ORDER BY d.placed_at)
+                                                   FROM delivery_order d WHERE d.customer_id = c.id), '[]'))
+                          ORDER BY c.created_at)
+                          FROM customer c WHERE c.establishment_id = e.id), '[]'),
     'assinatura', (SELECT json_build_object('plano', p.name, 'status', s.status, 'teste_ate', s.trial_ends_at,
                                             'pago_ate', s.current_period_end)
                    FROM subscription s JOIN plan p ON p.id = s.plan_id

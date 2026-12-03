@@ -1,3 +1,4 @@
+import { deliveryPage } from "./delivery.pt-BR";
 import { tablePage } from "./table.pt-BR";
 
 /** Textos da interface em pt-BR, centralizados. */
@@ -2062,6 +2063,7 @@ export const messages = {
     },
   },
   tablePage,
+  deliveryPage,
 
   plans: {
     perMonth: "/mês",

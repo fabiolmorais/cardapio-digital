@@ -70,7 +70,34 @@ class LgpdScriptsTest {
         send("POST", owner, "/api/v1/products", """
                 {"categoryId":"%s","name":"Pastel de queijo","priceCents":1290,"featured":false,"available":true}
                 """.formatted(category));
-        return new Restaurant(email, owner, json(signup, "$.slug"), qr);
+        String slug = json(signup, "$.slug");
+        deliveryCustomer(slug, "Cliente " + waiter);
+        return new Restaurant(email, owner, slug, qr);
+    }
+
+    /**
+     * O cliente do delivery (ADR 0016), com o celular identificado e um código pendente. Direto no
+     * banco: o fluxo pela API (horário, pagamento, código) já tem o teste dele.
+     */
+    private void deliveryCustomer(String slug, String name) {
+        UUID establishment = jdbc.queryForObject("SELECT id FROM establishment WHERE slug = ?", UUID.class, slug);
+        UUID customer = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO customer (id, establishment_id, phone, name, created_at, last_seen_at)
+                VALUES (?, ?, '11912344321', ?, now(), now())""", customer, establishment, name);
+        jdbc.update("""
+                INSERT INTO customer_session (id, establishment_id, customer_id, token_hash, created_at, expires_at)
+                VALUES (?, ?, ?, ?, now(), now() + interval '90 days')""",
+                UUID.randomUUID(), establishment, customer, UUID.randomUUID().toString());
+        jdbc.update("""
+                INSERT INTO phone_verification (id, establishment_id, phone, name, code_hash, created_at, expires_at)
+                VALUES (?, ?, '11912344321', ?, 'hash', now(), now() + interval '10 minutes')""",
+                UUID.randomUUID(), establishment, name);
+    }
+
+    private int count(String table, String slug) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table
+                + " x JOIN establishment e ON e.id = x.establishment_id WHERE e.slug = ?", Integer.class, slug);
     }
 
     private MvcTestResult login(String email) {
@@ -131,6 +158,8 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cartao")).containsExactly("77");
         assertThat(JsonPath.<List<String>>read(data, "$.cardapio[0].produtos[*].nome")).containsExactly("Pastel de queijo");
         assertThat(JsonPath.<String>read(data, "$.assinatura.plano")).isEqualTo("Pro");
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente Pastel do Carlos");
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].telefone")).containsExactly("11912344321");
         assertThat(data).doesNotContain(tanuki.email()).doesNotContain("Pastel da Ana")
                 .doesNotContain("password").doesNotContain("pin");
         assertThat(export("slug-que-nao-existe")).isEmpty();
@@ -154,12 +183,19 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<String>read(data, "$.assinatura.status")).isEqualTo("CANCELED");
         assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cliente")).containsExactly("Cliente anonimizado");
         assertThat(JsonPath.<List<Object>>read(data, "$.comandas[*].cartao")).containsExactly((Object) null);
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente anonimizado");
+        assertThat(JsonPath.<List<Object>>read(data, "$.clientes[*].telefone")).containsExactly((Object) null);
+        assertThat(count("customer_session", sakura.slug())).isZero();
+        assertThat(count("phone_verification", sakura.slug())).isZero();
         // O cardápio é dado do negócio, não da pessoa: fica.
         assertThat(JsonPath.<List<String>>read(data, "$.cardapio[0].produtos[*].nome")).containsExactly("Pastel de queijo");
 
         // O outro restaurante continua igual.
         assertThat(login(tanuki.email())).hasStatusOk();
         assertThat(send("GET", null, "/api/v1/public/tables/" + tanuki.qr(), null)).hasStatusOk();
-        assertThat(export(tanuki.slug()).getFirst()).contains(tanuki.email()).contains("Pastel da Ana");
+        assertThat(export(tanuki.slug()).getFirst()).contains(tanuki.email()).contains("Pastel da Ana")
+                .contains("11912344321");
+        assertThat(count("customer_session", tanuki.slug())).isOne();
+        assertThat(count("phone_verification", tanuki.slug())).isOne();
     }
 }

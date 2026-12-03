@@ -28,10 +28,10 @@ import java.util.stream.Collectors;
  * As linhas de um envio conferidas contra o cardápio de agora: o mesmo caminho para o pedido do
  * celular e o da equipe. O nome e o preço vêm daqui, nunca de quem enviou.
  */
-final class OrderDraft {
+public final class OrderDraft {
 
     /** Linhas diferentes num envio (cada uma com até 20 unidades). */
-    static final int MAX_LINES = 30;
+    public static final int MAX_LINES = 30;
 
     private final EstablishmentId establishmentId;
     private final List<OrderLine> lines;
@@ -43,14 +43,14 @@ final class OrderDraft {
         this.menu = menu;
     }
 
-    static void requireValidSize(List<OrderLine> lines) {
+    public static void requireValidSize(List<OrderLine> lines) {
         if (lines.isEmpty() || lines.size() > MAX_LINES) {
             throw new InvalidValueException("O pedido deve ter de 1 a " + MAX_LINES + " itens diferentes");
         }
     }
 
     /** O cardápio de agora, numa consulta só: o que saiu ou esgotou volta para quem enviou. */
-    static OrderDraft of(ProductPort products, EstablishmentId establishmentId, List<OrderLine> lines) {
+    public static OrderDraft of(ProductPort products, EstablishmentId establishmentId, List<OrderLine> lines) {
         Map<ProductId, Product> menu = products.findActiveByIds(establishmentId,
                         lines.stream().map(OrderLine::productId).collect(Collectors.toSet())).stream()
                 .collect(Collectors.toMap(Product::id, Function.identity()));
@@ -66,7 +66,7 @@ final class OrderDraft {
         return new OrderDraft(establishmentId, lines, menu);
     }
 
-    Map<ProductId, Product> menu() {
+    public Map<ProductId, Product> menu() {
         return menu;
     }
 
@@ -79,14 +79,14 @@ final class OrderDraft {
     }
 
     /** Fora de uma rodada, não entra o que é só do rodízio. */
-    void requireALaCarte() {
+    public void requireALaCarte() {
         menu.values().stream().filter(p -> !p.details().aLaCarte()).findFirst().ifPresent(p -> {
             throw new ProductOnlyInRodizioException(p.details().name());
         });
     }
 
     /** O preço de cada linha com o tamanho e as opções (ADR 0010), conferido contra o cardápio de agora. */
-    Priced priced(ProductOptionsPort productOptions, boolean inRodizio) {
+    public Priced priced(ProductOptionsPort productOptions, boolean inRodizio) {
         Map<ProductId, ProductOptions> configured = productOptions.findFor(establishmentId, menu.keySet());
         return new Priced(lines.stream()
                 .map(line -> configured.getOrDefault(line.productId(), ProductOptions.none(line.productId()))
@@ -94,7 +94,7 @@ final class OrderDraft {
                 .toList());
     }
 
-    final class Priced {
+    public final class Priced {
 
         private final List<PricedSelection> selections;
 
@@ -102,7 +102,7 @@ final class OrderDraft {
             this.selections = selections;
         }
 
-        Money total() {
+        public Money total() {
             Money total = Money.ZERO;
             for (int i = 0; i < lines.size(); i++) {
                 total = total.plus(selections.get(i).unitPrice().times(lines.get(i).quantity()));
@@ -110,12 +110,12 @@ final class OrderDraft {
             return total;
         }
 
-        int count() {
+        public int count() {
             return lines.stream().mapToInt(OrderLine::quantity).sum();
         }
 
         /** Os itens do pedido; com o rodízio, entram como rodada (a preço zero). */
-        List<OrderItem> items(OrderId orderId, TabRodizio rodizio, Instant now) {
+        public List<OrderItem> items(OrderId orderId, TabRodizio rodizio, Instant now) {
             List<OrderItem> items = new ArrayList<>();
             for (int i = 0; i < lines.size(); i++) {
                 OrderLine line = lines.get(i);

@@ -1,5 +1,8 @@
 # Perfil dos testes ponta a ponta (Playwright), no CI e na máquina. Fora isso, não liga.
 app:
+  # O código do celular no delivery chega na caixa de saída local; o Playwright lê por /api/v1/dev/outbox.
+  messaging:
+    provider: outbox
   security:
     # BCrypt barato (2 ms por senha, e não 260 ms): cada teste cria conta, faz login e cadastra PINs.
     # O hasher se recusa a subir com custo abaixo de 12 fora deste perfil (ou do test) ou com um banco

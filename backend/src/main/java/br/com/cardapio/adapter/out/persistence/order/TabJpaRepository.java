@@ -126,12 +126,14 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
               LEFT JOIN OrderJpaEntity o ON o.tabId = t.id
               LEFT JOIN OrderItemJpaEntity i ON i.orderId = o.id
              WHERE t.establishmentId = :establishmentId AND t.status IN ('OPEN', 'CLOSING')
+               AND t.channel IN ('TABLE', 'COUNTER')
              GROUP BY t, d.label, s.name
              ORDER BY t.openedAt, t.id
             """,
             countQuery = """
             SELECT count(t) FROM TabJpaEntity t
              WHERE t.establishmentId = :establishmentId AND t.status IN ('OPEN', 'CLOSING')
+               AND t.channel IN ('TABLE', 'COUNTER')
             """)
     Page<OpenTabRow> findOpenTabs(@Param("establishmentId") UUID establishmentId, Pageable pageable);
 
@@ -211,15 +213,18 @@ interface TabJpaRepository extends JpaRepository<TabJpaEntity, UUID> {
                   @Param("tableId") UUID tableId, @Param("openedAt") Instant openedAt,
                   @Param("channel") String channel);
 
-    /** A comanda do balcão, já com o nome (e o cartão); o índice do cartão recusa um cartão em uso. */
+    /**
+     * A comanda com o nome do cliente: a do balcão (com o cartão, se houver; o índice do cartão recusa
+     * um cartão em uso) e a do delivery ou da retirada (ADR 0016).
+     */
     @Modifying
     @Query(nativeQuery = true, value = """
             INSERT INTO tab (id, establishment_id, table_id, status, opened_at, channel, customer_name, card_number)
-            VALUES (:id, :establishmentId, :tableId, 'OPEN', :openedAt, 'COUNTER', :name, :card)
+            VALUES (:id, :establishmentId, :tableId, 'OPEN', :openedAt, :channel, :name, :card)
             """)
-    int insertAtCounter(@Param("id") UUID id, @Param("establishmentId") UUID establishmentId,
+    int insertWithGuest(@Param("id") UUID id, @Param("establishmentId") UUID establishmentId,
                         @Param("tableId") UUID tableId, @Param("openedAt") Instant openedAt,
-                        @Param("name") String name, @Param("card") String card);
+                        @Param("channel") String channel, @Param("name") String name, @Param("card") String card);
 
     /** O nome e o cartão de uma comanda aberta. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
