@@ -94,25 +94,36 @@ export class PinLoginError extends Error {
   }
 }
 
-export async function fetchCurrentDevice(): Promise<CurrentDevice> {
-  const { data, error, response } = await api.GET("/api/v1/auth/device");
+/**
+ * O aparelho e a equipe. No app do entregador, courier diz qual vínculo usar (o celular dele
+ * guarda um cookie por restaurante); sem ele, vale o cookie device_token.
+ */
+export async function fetchCurrentDevice(courier?: string): Promise<CurrentDevice> {
+  const { data, error, response } = await api.GET("/api/v1/auth/device", { params: { query: { courier } } });
   if (data) return data;
   if (response.status === 401) throw new DeviceNotLinkedError();
   throw failure(response, error);
 }
 
-export async function fetchPinMembers(): Promise<PinMember[]> {
+export async function fetchPinMembers(courier?: string): Promise<PinMember[]> {
   const { data, error, response } = await api.GET("/api/v1/auth/device/team-members", {
-    params: { query: { page: 0, size: 100 } },
+    params: { query: { courier, page: 0, size: 100 } },
   });
   if (data) return data.content;
   if (response.status === 401) throw new DeviceNotLinkedError();
   throw failure(response, error);
 }
 
-export async function pinLogin(memberId: string, pin: string): Promise<LoginResponse> {
-  const { data, error, response } = await api.POST("/api/v1/auth/pin", { body: { memberId, pin } });
+export async function pinLogin(memberId: string, pin: string, courierDeviceId?: string): Promise<LoginResponse> {
+  const { data, error, response } = await api.POST("/api/v1/auth/pin", { body: { memberId, pin, courierDeviceId } });
   if (data) return data;
   const problem = error as { detail?: string } | undefined;
   throw new PinLoginError(problem?.detail ?? messages.pin.errors.generic, response.status);
+}
+
+/** Os restaurantes em que este celular é do entregador (lista vazia se nenhum). */
+export async function fetchCourierDevices(): Promise<CurrentDevice[]> {
+  const { data, error, response } = await api.GET("/api/v1/auth/courier-devices");
+  if (data) return data;
+  throw failure(response, error);
 }

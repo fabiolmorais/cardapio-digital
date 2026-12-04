@@ -108,6 +108,7 @@ import br.com.cardapio.application.port.in.call.ListTvCallQueueUseCase;
 import br.com.cardapio.application.port.in.call.RequestCallUseCase;
 import br.com.cardapio.application.port.in.device.ClaimPairingUseCase;
 import br.com.cardapio.application.port.in.device.CurrentDeviceUseCase;
+import br.com.cardapio.application.port.in.device.ListCourierDevicesUseCase;
 import br.com.cardapio.application.port.in.device.InviteDeviceUseCase;
 import br.com.cardapio.application.port.in.device.LinkDeviceUseCase;
 import br.com.cardapio.application.port.in.device.ListDevicesUseCase;
@@ -278,6 +279,7 @@ import br.com.cardapio.application.service.call.ListTvCallQueueService;
 import br.com.cardapio.application.service.call.RequestCallService;
 import br.com.cardapio.application.service.device.ClaimPairingService;
 import br.com.cardapio.application.service.device.CurrentDeviceService;
+import br.com.cardapio.application.service.device.ListCourierDevicesService;
 import br.com.cardapio.application.service.device.DeviceAuthenticator;
 import br.com.cardapio.application.service.device.InviteDeviceService;
 import br.com.cardapio.application.service.device.LinkDeviceService;
@@ -507,6 +509,11 @@ class UseCaseConfig {
     @Bean
     CurrentDeviceUseCase currentDeviceUseCase(DeviceAuthenticator deviceAuthenticator) {
         return new CurrentDeviceService(deviceAuthenticator);
+    }
+
+    @Bean
+    ListCourierDevicesUseCase listCourierDevicesUseCase(CurrentDeviceUseCase currentDeviceUseCase) {
+        return new ListCourierDevicesService(currentDeviceUseCase);
     }
 
     @Bean

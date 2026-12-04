@@ -4,5 +4,7 @@ public enum Role {
     OWNER,
     MANAGER,
     STAFF,
-    KITCHEN
+    KITCHEN,
+    /** O entregador (ADR 0016): no celular dele, só as próprias entregas daquele restaurante. */
+    COURIER
 }

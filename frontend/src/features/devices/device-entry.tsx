@@ -31,7 +31,7 @@ export function DeviceEntry() {
   });
   const device = useQuery({
     queryKey: ["current-device"],
-    queryFn: fetchCurrentDevice,
+    queryFn: () => fetchCurrentDevice(),
     retry: false,
     refetchOnWindowFocus: false,
     enabled: !invite.isPending,

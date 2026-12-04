@@ -7,5 +7,10 @@ public enum DeviceType {
     /** Tablet da cozinha ou do bar: fila de pedidos. */
     KITCHEN,
     /** TV do Modo TV: só mostra, ninguém entra com PIN nela. */
-    TV
+    TV,
+    /**
+     * O celular do próprio entregador (ADR 0016): um vínculo por restaurante, lado a lado no mesmo
+     * celular, e só entregadores entram com PIN nele.
+     */
+    COURIER
 }

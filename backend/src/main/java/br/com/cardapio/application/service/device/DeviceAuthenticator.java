@@ -31,7 +31,8 @@ public class DeviceAuthenticator {
         LinkedDevice linked = devices.findActiveByTokenHash(DeviceSecretHash.of(rawToken))
                 .orElseThrow(InvalidDeviceException::new);
         Device seen = linked.device().seen(clock.instant());
-        devices.save(seen);
+        // Só o "visto agora": gravar o aparelho inteiro desfaria um desvínculo feito ao mesmo tempo.
+        devices.markSeen(seen.establishmentId(), seen.id(), seen.lastSeenAt());
         return new LinkedDevice(seen, linked.establishmentName());
     }
 

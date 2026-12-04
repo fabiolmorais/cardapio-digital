@@ -18,7 +18,8 @@ public interface TeamMemberPort {
     Optional<TeamMember> findMember(EstablishmentId establishmentId, MembershipId memberId);
 
     /** Quem pode entrar por PIN: ativos e que não são o dono, por nome. */
-    ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, PageQuery page);
+    /** @param couriers só os entregadores (celular do entregador) ou todos menos eles (os outros aparelhos) */
+    ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, boolean couriers, PageQuery page);
 
     /** Grava a pessoa nova e o vínculo dela com o restaurante. */
     void addMember(User user, Membership membership);

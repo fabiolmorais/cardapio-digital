@@ -43,10 +43,11 @@ final class TeamFakes implements TeamMemberPort, PasswordHasher {
     }
 
     @Override
-    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, PageQuery page) {
+    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, boolean couriers, PageQuery page) {
         List<TeamMember> all = members.values().stream()
                 .filter(m -> m.membership().establishmentId().equals(establishmentId))
                 .filter(m -> m.membership().canUsePin())
+                .filter(m -> (m.membership().role() == Role.COURIER) == couriers)
                 .sorted(Comparator.comparing(TeamMember::name))
                 .toList();
         return new ResultPage<>(all, page.page(), page.size(), all.size());

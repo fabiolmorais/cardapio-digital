@@ -62,6 +62,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - "Saiu para entrega" e "Entregue" são marcados pela equipe no painel Delivery até o app do entregador (D3), que passa a marcar os dois;
   - a saída leva os itens prontos a entregues e guarda a hora (`dispatched_at`); a entrega fecha a comanda com a forma de pagamento do pedido e com a **taxa de entrega somada ao total**, para que ela entre nos relatórios de vendas. Pedido recusado ou retirado fecha sem taxa;
   - o cliente recebe pelo WhatsApp o aviso de "saiu", com o link da página do pedido, e o de "entregue", dentro da janela de 24 horas. O "pronto" da entrega não gera aviso: para o cliente, o que importa é a saída.
+- **Na D3.1 (04/12/2026):**
+  - o papel `COURIER` (Entregador) entra na equipe com nome e PIN, como garçom e cozinha; o dono e o gerente cadastram. Os endpoints da equipe listam os papéis aceitos, então o entregador não abre nenhuma tela do salão, da cozinha nem do delivery (403);
+  - o celular do entregador é um aparelho do tipo `COURIER`. Como ele pode trabalhar para vários restaurantes, cada vínculo guarda o token num cookie próprio, `courier_<id do aparelho>`, com as mesmas proteções do `device_token` (HttpOnly, Secure, SameSite=Strict, caminho `/api/v1/auth`), e não mexe no `device_token`. A tela diz qual vínculo usar pelo id do aparelho; o id sozinho não vale nada sem o cookie;
+  - `GET /api/v1/auth/courier-devices` (sem login, como as outras telas do PIN) lista os restaurantes válidos deste celular e apaga o cookie de vínculo desfeito. Cada token é conferido numa transação própria, porque o filtro por restaurante do Hibernate vale para a transação inteira;
+  - no celular do entregador só entra entregador, e o entregador só entra no celular de entregador. O QR Code de convite de entregador abre `/entregador`, e não `/aparelho`;
+  - o app do entregador (`/entregador`) mostra a lista de restaurantes, o vínculo de mais um e o PIN de cada um; depois do PIN, só "Nenhuma entrega com você agora", até as viagens da D3.2.
 
 ### 3. O cliente se identifica pelo telefone
 

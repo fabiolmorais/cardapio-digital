@@ -12,8 +12,8 @@ export function canManageTeam(actor: Role): boolean {
 
 /** Papéis que quem está logado pode dar a alguém (na ordem em que aparecem no formulário). */
 export function assignableRoles(actor: Role): Role[] {
-  if (actor === "OWNER") return ["MANAGER", "STAFF", "KITCHEN"];
-  if (actor === "MANAGER") return ["STAFF", "KITCHEN"];
+  if (actor === "OWNER") return ["MANAGER", "STAFF", "KITCHEN", "COURIER"];
+  if (actor === "MANAGER") return ["STAFF", "KITCHEN", "COURIER"];
   return [];
 }
 

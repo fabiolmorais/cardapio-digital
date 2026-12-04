@@ -38,22 +38,30 @@ type Props = {
   current: CurrentDevice;
   /** O back disse que o aparelho não está mais vinculado: volta para a tela do código. */
   onDeviceLost: () => void;
+  /** No app do entregador: o vínculo escolhido (o celular dele tem um por restaurante). */
+  courierDeviceId?: string;
+  /** No app do entregador: volta para a lista de restaurantes. */
+  onBack?: () => void;
 };
 
 /**
  * "Quem está entrando?": a pessoa toca no próprio nome, digita o PIN no teclado e entra no
  * painel. Os erros (PIN errado, bloqueio) vêm prontos do back e aparecem na tela.
  */
-export function PinScreen({ current, onDeviceLost }: Props) {
+export function PinScreen({ current, onDeviceLost, courierDeviceId, onBack }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(null);
   const [pin, setPin] = useState("");
   const [showForgot, setShowForgot] = useState(false);
 
-  const members = useQuery({ queryKey: ["pin-members"], queryFn: fetchPinMembers, retry: false });
+  const members = useQuery({
+    queryKey: ["pin-members", courierDeviceId ?? null],
+    queryFn: () => fetchPinMembers(courierDeviceId),
+    retry: false,
+  });
 
   const login = useMutation<LoginResponse, PinLoginError, { memberId: string; pin: string }>({
-    mutationFn: ({ memberId, pin: typed }) => pinLogin(memberId, typed),
+    mutationFn: ({ memberId, pin: typed }) => pinLogin(memberId, typed, courierDeviceId),
     onSuccess: (data) => {
       startSession({
         accessToken: data.accessToken,
@@ -61,8 +69,8 @@ export function PinScreen({ current, onDeviceLost }: Props) {
         userName: data.userName,
         establishment: data.establishment,
       });
-      setLoginOrigin("device");
-      router.push("/painel");
+      setLoginOrigin(courierDeviceId ? "courier" : "device");
+      router.push(courierDeviceId ? "/entregador/inicio" : "/painel");
     },
     onError: (error) => {
       setPin("");
@@ -119,6 +127,11 @@ export function PinScreen({ current, onDeviceLost }: Props) {
           <span className="truncate font-semibold">{establishmentName}</span>
           <span className="truncate text-sm text-muted-foreground">{t.linkedAs(current.device.name)}</span>
         </span>
+        {onBack && (
+          <Button variant="ghost" className="ml-auto shrink-0" onClick={onBack}>
+            {t.switchRestaurant}
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col gap-1">

@@ -1,6 +1,7 @@
 package br.com.cardapio.domain.device.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
+import br.com.cardapio.domain.account.model.Role;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
 
 import java.time.Instant;
@@ -58,6 +59,14 @@ public record Device(
     /** Na TV ninguém entra com PIN: ela só mostra os chamados e pedidos (Modo TV). */
     public boolean acceptsPinLogin() {
         return type != DeviceType.TV;
+    }
+
+    /**
+     * Quem entra com PIN neste aparelho: no celular do entregador, só entregadores; nos aparelhos
+     * do salão e da cozinha, todos menos os entregadores (eles usam o próprio celular).
+     */
+    public boolean acceptsPinFrom(Role role) {
+        return acceptsPinLogin() && (type == DeviceType.COURIER) == (role == Role.COURIER);
     }
 
     /**

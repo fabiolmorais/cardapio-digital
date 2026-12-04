@@ -7,7 +7,7 @@ import { fetchKitchenQueue, fetchWaitingOrders } from "@/features/orders/orders-
 import { liveRefreshMs } from "@/lib/realtime/missed-events";
 import { subscribeStaffEvents } from "@/lib/realtime/shared-staff-events";
 
-type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
 
 /**
  * O número ao lado do "Ao vivo" no menu (desenho 7.1): o que espera alguém agora (chamados
@@ -17,7 +17,8 @@ type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
  */
 export function useLiveCount(role: Role | undefined) {
   const queryClient = useQueryClient();
-  const enabled = role !== undefined;
+  // O entregador não vê a operação do salão (D3.1).
+  const enabled = role !== undefined && role !== "COURIER";
   const [connected, setConnected] = useState(false);
   const refetchInterval = liveRefreshMs(connected);
   const calls = useQuery({ queryKey: ["call-queue"], queryFn: fetchCallQueue, enabled, refetchInterval, retry: false });

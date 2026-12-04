@@ -1495,7 +1495,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** O aparelho pergunta se já foi vinculado; se sim, recebe o token no cookie device_token */
+        /** O aparelho pergunta se já foi vinculado; se sim, recebe o token no cookie device_token (ou courier_<id do aparelho>, no celular do entregador) */
         post: operations["claimDevicePairing"];
         delete?: never;
         options?: never;
@@ -1802,7 +1802,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Entra com PIN num aparelho vinculado (cookie device_token); devolve a mesma sessão do login */
+        /** Entra com PIN num aparelho vinculado (cookie device_token, ou courier_<id> no app do entregador); devolve a mesma sessão do login */
         post: operations["pinLogin"];
         delete?: never;
         options?: never;
@@ -3144,6 +3144,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/courier-devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os restaurantes em que este celular é aparelho de entregador (lista vazia se nenhum) */
+        get: operations["listCourierDevices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/tables/{token}/order-items/{itemId}": {
         parameters: {
             query?: never;
@@ -4431,10 +4448,10 @@ export interface components {
             /** @example Carlos Souza */
             name: string;
             /**
-             * @description MANAGER, STAFF ou KITCHEN
+             * @description MANAGER, STAFF, KITCHEN ou COURIER
              * @enum {string}
              */
-            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
             /**
              * @description 6 números, sem sequências óbvias
              * @example 258014
@@ -4448,7 +4465,7 @@ export interface components {
             /** @example Carlos Souza */
             name: string;
             /** @enum {string} */
-            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
             /** @description false = desligado do restaurante */
             active: boolean;
             /**
@@ -5409,7 +5426,7 @@ export interface components {
             /** @example Celular do salão */
             name: string;
             /** @enum {string} */
-            type: "WAITER" | "KITCHEN" | "TV";
+            type: "WAITER" | "KITCHEN" | "TV" | "COURIER";
         };
         /** @description Aparelho vinculado ao restaurante */
         Device: {
@@ -5418,7 +5435,7 @@ export interface components {
             /** @example Celular do salão */
             name: string;
             /** @enum {string} */
-            type: "WAITER" | "KITCHEN" | "TV";
+            type: "WAITER" | "KITCHEN" | "TV" | "COURIER";
             /** Format: date-time */
             linkedAt: string;
             /**
@@ -5432,7 +5449,7 @@ export interface components {
             /** @example Celular do salão */
             name: string;
             /** @enum {string} */
-            type: "WAITER" | "KITCHEN" | "TV";
+            type: "WAITER" | "KITCHEN" | "TV" | "COURIER";
         };
         /** @description O QR Code que vincula o aparelho novo, para mostrar no painel */
         DeviceInvite: {
@@ -5607,7 +5624,7 @@ export interface components {
              */
             timeZone: string;
             /** @enum {string} */
-            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
         };
         LoginResponse: {
             /** @description JWT para o cabeçalho Authorization: Bearer */
@@ -5627,6 +5644,11 @@ export interface components {
             memberId: string;
             /** @example 258014 */
             pin: string;
+            /**
+             * Format: uuid
+             * @description No app do entregador: o id do aparelho do vínculo escolhido (cookie courier_<id>)
+             */
+            courierDeviceId?: string;
         };
         /** @description O e-mail de quem esqueceu a senha */
         PasswordResetRequest: {
@@ -5648,10 +5670,10 @@ export interface components {
         /** @description Só os campos enviados mudam */
         UpdateTeamMemberRequest: {
             /**
-             * @description Novo papel: MANAGER, STAFF ou KITCHEN
+             * @description Novo papel: MANAGER, STAFF, KITCHEN ou COURIER
              * @enum {string}
              */
-            role?: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+            role?: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
             /**
              * @description Novo PIN: 6 números
              * @example 739105
@@ -8154,7 +8176,7 @@ export interface components {
             /** @example Carlos Souza */
             name: string;
             /** @enum {string} */
-            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+            role: "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
         };
     };
     responses: never;
@@ -13501,9 +13523,7 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
-            cookie?: {
-                device_token?: string;
-            };
+            cookie?: never;
         };
         requestBody: {
             content: {
@@ -16447,12 +16467,13 @@ export interface operations {
     };
     getCurrentDevice: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description No app do entregador: o id do aparelho do vínculo escolhido (cookie courier_<id>); sem ele, vale o device_token */
+                courier?: string;
+            };
             header?: never;
             path?: never;
-            cookie?: {
-                device_token?: string;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -16604,6 +16625,8 @@ export interface operations {
     listPinMembers: {
         parameters: {
             query?: {
+                /** @description No app do entregador: o id do aparelho do vínculo escolhido (cookie courier_<id>); sem ele, vale o device_token */
+                courier?: string;
                 /** @description Número da página, começando em 0 */
                 page?: number;
                 /** @description Itens por página (1 a 100) */
@@ -16611,9 +16634,7 @@ export interface operations {
             };
             header?: never;
             path?: never;
-            cookie?: {
-                device_token?: string;
-            };
+            cookie?: never;
         };
         requestBody?: never;
         responses: {
@@ -16642,6 +16663,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listCourierDevices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vínculos válidos, por nome do restaurante */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentDevice"][];
                 };
             };
         };
