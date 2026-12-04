@@ -50,6 +50,8 @@ export async function updateWhatsAppAutoReply(autoReply: boolean, replyText: str
 export type DeliveryBoard = Schemas["DeliveryBoard"];
 export type DeliveryBoardOrder = Schemas["DeliveryBoardOrder"];
 export type DeliveryBoardItem = Schemas["DeliveryBoardItem"];
+export type DeliveryBoardTrip = Schemas["DeliveryBoardTrip"];
+export type DeliveryBoardCourier = Schemas["DeliveryBoardCourier"];
 
 export const DELIVERY_BOARD_KEY = ["delivery-board"] as const;
 
@@ -95,6 +97,12 @@ export async function dispatchDeliveryOrder(id: string): Promise<void> {
 /** O pedido chegou ao cliente: a comanda fecha com a taxa de entrega. */
 export async function deliverDeliveryOrder(id: string): Promise<void> {
   const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/deliver", { params: { path: { id } } });
+  if (!response.ok) throw boardFailure(error);
+}
+
+/** "Sair para entrega" com a viagem: os pedidos marcados saem com o entregador, na ordem das paradas. */
+export async function dispatchDeliveryTrip(courierId: string, stops: string[]): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-trips", { body: { courierId, stops } });
   if (!response.ok) throw boardFailure(error);
 }
 

@@ -30,10 +30,10 @@ import br.com.cardapio.application.service.delivery.IdentifyCustomerService;
 import br.com.cardapio.application.service.delivery.ManageDeliveryOrdersService;
 import br.com.cardapio.application.service.delivery.PlaceDeliveryOrderService;
 import br.com.cardapio.application.port.in.delivery.GetDeliverySettingsUseCase;
-import br.com.cardapio.application.port.in.delivery.ManageDeliveryOrdersUseCase;
 import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCase;
 import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
+import br.com.cardapio.application.port.out.delivery.DeliveryTripPort;
 import br.com.cardapio.application.service.delivery.GetDeliverySettingsService;
 import br.com.cardapio.application.service.delivery.UpdateDeliverySettingsService;
 import br.com.cardapio.application.port.in.delivery.CustomerAddressesUseCase;
@@ -1181,13 +1181,19 @@ class UseCaseConfig {
                 randomTokenGenerator, eventPublisherPort, deliveryBillingPort, clock);
     }
 
+    /**
+     * O painel Delivery e a viagem do entregador (D3.2): um bean só, que atende as duas portas
+     * ({@code ManageDeliveryOrdersUseCase} e {@code DispatchDeliveryTripUseCase}), com os mesmos passos do pedido.
+     */
     @Bean
-    ManageDeliveryOrdersUseCase manageDeliveryOrdersUseCase(DeliveryOrderPort deliveryOrderPort, OrderPort orderPort,
+    ManageDeliveryOrdersService manageDeliveryOrdersUseCase(DeliveryOrderPort deliveryOrderPort, OrderPort orderPort,
                                                             TabPort tabPort, DeliverySettingsPort deliverySettingsPort,
+                                                            DeliveryTripPort deliveryTripPort,
+                                                            TeamMemberPort teamMemberPort,
                                                             EstablishmentTimeZonePort establishmentTimeZonePort,
                                                             EventPublisherPort eventPublisherPort, Clock clock) {
         return new ManageDeliveryOrdersService(deliveryOrderPort, orderPort, tabPort, deliverySettingsPort,
-                establishmentTimeZonePort, eventPublisherPort, clock);
+                deliveryTripPort, teamMemberPort, establishmentTimeZonePort, eventPublisherPort, clock);
     }
 
     @Bean
