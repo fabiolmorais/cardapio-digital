@@ -22,6 +22,7 @@ import java.util.Set;
  * @param menu                 o cardápio à la carte (o que é só do rodízio não entra)
  * @param onlyInHouse          os produtos do cardápio que não vão no delivery ("Só no salão")
  * @param whatsapp             o restaurante conectou o WhatsApp: dá para "Confirmar pelo WhatsApp"
+ * @param delivers             o restaurante entrega, além da retirada (marcou o ponto de saída e as faixas)
  */
 public record Storefront(
         String establishmentName,
@@ -37,7 +38,8 @@ public record Storefront(
         boolean payOnPickupKnownOnly,
         PublicMenu menu,
         Set<ProductId> onlyInHouse,
-        boolean whatsapp
+        boolean whatsapp,
+        boolean delivers
 ) {
 
     public Storefront {

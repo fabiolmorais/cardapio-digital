@@ -4,6 +4,7 @@ import br.com.cardapio.application.port.in.delivery.GetStorefrontUseCase;
 import br.com.cardapio.application.port.in.delivery.Storefront;
 import br.com.cardapio.application.port.out.account.EstablishmentTimeZonePort;
 import br.com.cardapio.application.port.out.brand.BrandPort;
+import br.com.cardapio.application.port.out.delivery.DeliveryAreaPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
 import br.com.cardapio.application.port.out.whatsapp.WhatsAppAccountPort;
@@ -15,6 +16,7 @@ import br.com.cardapio.application.service.menu.PublicMenuBuilder;
 import br.com.cardapio.application.service.plan.PlanAllowances;
 import br.com.cardapio.domain.brand.model.Brand;
 import br.com.cardapio.domain.brand.model.LogoVariant;
+import br.com.cardapio.domain.delivery.model.DeliveryArea;
 import br.com.cardapio.domain.delivery.model.DeliveryHours;
 import br.com.cardapio.domain.delivery.model.DeliverySettings;
 import br.com.cardapio.domain.menu.model.Product;
@@ -47,12 +49,13 @@ public class GetStorefrontService implements GetStorefrontUseCase {
     private final ProductPort products;
     private final PublicMenuBuilder menus;
     private final WhatsAppAccountPort whatsapp;
+    private final DeliveryAreaPort areas;
     private final Clock clock;
 
     public GetStorefrontService(StorefrontPort storefronts, DeliverySettingsPort settings, BrandPort brands,
                                 MediaStoragePort storage, EstablishmentTimeZonePort timeZones,
                                 SubscriptionPort subscriptions, ProductPort products, PublicMenuBuilder menus,
-                                WhatsAppAccountPort whatsapp, Clock clock) {
+                                WhatsAppAccountPort whatsapp, DeliveryAreaPort areas, Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.brands = brands;
@@ -62,6 +65,7 @@ public class GetStorefrontService implements GetStorefrontUseCase {
         this.products = products;
         this.menus = menus;
         this.whatsapp = whatsapp;
+        this.areas = areas;
         this.clock = clock;
     }
 
@@ -96,6 +100,7 @@ public class GetStorefrontService implements GetStorefrontUseCase {
                 brand.instagram() == null ? null : brand.instagram().value(), open, closesAt,
                 rules.pickupAddress(), rules.prepMinutes(), rules.payOnPickup(), rules.payOnPickupKnownOnly(),
                 menus.build(establishmentId, aLaCarte), onlyInHouse,
-                whatsapp.find(establishmentId).filter(WhatsAppAccount::isConnected).isPresent());
+                whatsapp.find(establishmentId).filter(WhatsAppAccount::isConnected).isPresent(),
+                areas.find(establishmentId).filter(DeliveryArea::delivers).isPresent());
     }
 }

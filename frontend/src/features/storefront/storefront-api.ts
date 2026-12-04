@@ -126,3 +126,51 @@ export async function fetchDeliveryOrder(token: string): Promise<DeliveryOrder |
   );
   return response?.ok ? response.json() : null;
 }
+
+export type DeliveryAddress = components["schemas"]["DeliveryAddress"];
+export type AddressLines = components["schemas"]["DeliveryAddressLines"];
+export type PostalCodeAddress = components["schemas"]["PostalCodeAddress"];
+export type GeoPoint = components["schemas"]["GeoPoint"];
+
+const failedAddress = deliveryPage.address.failed;
+
+/** A rua, o bairro e a cidade do CEP; null quando o CEP não existe (ou o serviço não respondeu). */
+export async function lookUpPostalCode(slug: string, postalCode: string): Promise<PostalCodeAddress | null> {
+  const response = await call(slug, `/postal-codes/${encodeURIComponent(postalCode)}`).catch(() => null);
+  return response?.ok ? response.json() : null;
+}
+
+/** Os endereços salvos, com a taxa de cada um. Sem o celular identificado, nenhum. */
+export async function listAddresses(slug: string): Promise<DeliveryAddress[]> {
+  const response = await call(slug, "/addresses");
+  if (response.status === 422) return [];
+  if (!response.ok) throw await failure(response, failedAddress);
+  return response.json();
+}
+
+/** O ponto aproximado do endereço, para o pino começar perto. */
+export async function locateAddress(slug: string, lines: AddressLines): Promise<GeoPoint> {
+  const response = await call(slug, "/addresses/locate", { method: "POST", body: JSON.stringify(lines) });
+  if (!response.ok) throw await failure(response, failedAddress);
+  return response.json();
+}
+
+export async function addAddress(slug: string, address: AddressLines, pin: GeoPoint): Promise<DeliveryAddress> {
+  const response = await call(slug, "/addresses", { method: "POST", body: JSON.stringify({ address, pin }) });
+  if (!response.ok) throw await failure(response, failedAddress);
+  return response.json();
+}
+
+export async function repinAddress(slug: string, id: string, pin: GeoPoint): Promise<DeliveryAddress> {
+  const response = await call(slug, `/addresses/${encodeURIComponent(id)}/pin`, {
+    method: "PUT",
+    body: JSON.stringify(pin),
+  });
+  if (!response.ok) throw await failure(response, failedAddress);
+  return response.json();
+}
+
+export async function removeAddress(slug: string, id: string): Promise<void> {
+  const response = await call(slug, `/addresses/${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!response.ok) throw await failure(response, failedAddress);
+}

@@ -114,6 +114,12 @@ class SecurityConfig {
                                 "/api/v1/public/delivery/*/whatsapp-confirmations/poll",
                                 "/api/v1/public/delivery/*/orders").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/public/delivery/*/customer").permitAll()
+                        // Os endereços de entrega (ADR 0016, D2.1): o caso de uso exige o cookie do celular
+                        // confirmado, e o cliente só vê e muda os próprios endereços.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/public/delivery/*/addresses",
+                                "/api/v1/public/delivery/*/addresses/locate").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/public/delivery/*/addresses/*/pin").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/public/delivery/*/addresses/*").permitAll()
                         // A caixa de saída local das mensagens (só existe com app.messaging.provider=outbox, que
                         // só sobe com banco local): o código do celular para testar sem WhatsApp.
                         .requestMatchers(HttpMethod.GET, "/api/v1/dev/outbox").permitAll()

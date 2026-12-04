@@ -90,3 +90,32 @@ export async function pauseDelivery(paused: boolean): Promise<void> {
   const { error, response } = await api.PUT("/api/v1/delivery-settings/paused", { body: { paused } });
   if (!response.ok) throw boardFailure(error);
 }
+
+export type DeliveryArea = Schemas["DeliveryArea"];
+export type DeliveryFeeBand = Schemas["DeliveryFeeBand"];
+export const DELIVERY_AREA_KEY = ["delivery-area"] as const;
+
+function areaFailure(response: Response | undefined, error: unknown): Error {
+  const detail = (error as { detail?: unknown } | undefined)?.detail;
+  if (response && [400, 422].includes(response.status) && typeof detail === "string") return new Error(detail);
+  return new Error(messages.deliverySettings.area.error);
+}
+
+export async function fetchDeliveryArea(): Promise<DeliveryArea> {
+  const { data } = await api.GET("/api/v1/delivery-settings/area");
+  if (data) return data;
+  throw new Error(messages.deliverySettings.area.loadError);
+}
+
+export async function updateDeliveryArea(body: DeliveryArea): Promise<DeliveryArea> {
+  const { data, error, response } = await api.PUT("/api/v1/delivery-settings/area", { body });
+  if (data) return data;
+  throw areaFailure(response, error);
+}
+
+/** O ponto aproximado do endereço do restaurante (uma consulta ao Google; nada é salvo). */
+export async function locateRestaurant(address: string): Promise<Schemas["GeoPoint"]> {
+  const { data, error, response } = await api.POST("/api/v1/delivery-settings/area/locate", { body: { address } });
+  if (data) return data;
+  throw areaFailure(response, error);
+}

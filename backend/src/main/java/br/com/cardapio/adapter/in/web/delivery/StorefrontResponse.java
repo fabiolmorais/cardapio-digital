@@ -29,7 +29,9 @@ record StorefrontResponse(
         @Schema(requiredMode = REQUIRED, description = "Produtos do cardápio que não vão no delivery (\"Só no salão\")")
         List<UUID> onlyInHouse,
         @Schema(requiredMode = REQUIRED, description = "O restaurante conectou o WhatsApp: dá para confirmar o celular por ele")
-        boolean whatsapp
+        boolean whatsapp,
+        @Schema(requiredMode = REQUIRED, description = "O restaurante entrega, além da retirada")
+        boolean delivers
 ) {
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
@@ -40,6 +42,6 @@ record StorefrontResponse(
                 s.closesAt() == null ? null : s.closesAt().format(HH_MM), s.pickupAddress(), s.prepMinutes(),
                 s.payOnPickup().stream().sorted().toList(), s.payOnPickupKnownOnly(),
                 PublicMenuResponse.from(s.menu()),
-                s.onlyInHouse().stream().map(id -> id.value()).sorted().toList(), s.whatsapp());
+                s.onlyInHouse().stream().map(id -> id.value()).sorted().toList(), s.whatsapp(), s.delivers());
     }
 }

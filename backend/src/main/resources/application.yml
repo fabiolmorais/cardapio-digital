@@ -100,6 +100,7 @@ app:
       delivery-code: { requests: 20, window: 10m }
       delivery-actions: { requests: 60, window: 10m }
       delivery-poll: { requests: 400, window: 10m }
+      delivery-address: { requests: 120, window: 10m }
   # As mensagens para o cliente do delivery (ADR 0016): "whatsapp" manda pelo número de cada restaurante
   # (Cloud API da Meta); "none" não manda nada; "outbox" guarda na memória e mostra em /api/v1/dev/outbox,
   # só com banco local (para testar).
@@ -116,6 +117,13 @@ app:
     # Conectar o número à mão (sem o cadastro da Meta dentro da gestão, que precisa do CNPJ): só para
     # testar com o número de teste da Meta, e só sobe com banco local.
     manual-connect: ${WHATSAPP_MANUAL_CONNECT:false}
+  # O CEP, o mapa e as rotas da entrega (ADR 0016, seções 4 e 5): "live" usa o ViaCEP (sem chave), a
+  # Geocoding API do Google e o OpenRouteService; "fake" é o simulador local (só sobe com banco local);
+  # "none" recusa tudo (o delivery fica só com a retirada).
+  geo:
+    provider: ${GEO_PROVIDER:none}
+    google-api-key: ${GOOGLE_MAPS_API_KEY:}
+    open-route-service-api-key: ${OPENROUTESERVICE_API_KEY:}
   # Endereço público do front: o QR Code de cada mesa aponta para {public-url}/m/{token}.
   # Para testar no celular pela rede local, use o IP da máquina (ver README).
   public-url: ${APP_PUBLIC_URL:http://localhost:3000}

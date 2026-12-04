@@ -7,7 +7,7 @@
 -- O que sai: o nome, o documento, o WhatsApp e o e-mail da empresa; a marca do restaurante; o nome,
 -- o e-mail e a senha de quem só trabalha nele (quem também trabalha em outro restaurante continua
 -- lá), e todos ficam desligados; as observações escritas nos pedidos; o nome e o
--- telefone dos clientes do delivery; as sessões, os aparelhos e as inscrições de
+-- telefone dos clientes do delivery e os endereços deles; as sessões, os aparelhos e as inscrições de
 -- notificação. O restaurante fica desativado (os QR Codes param) e a assinatura, cancelada.
 -- Tudo numa transação: ou anonimiza tudo, ou nada.
 BEGIN;
@@ -55,6 +55,9 @@ UPDATE customer c SET name = 'Cliente anonimizado', phone = NULL
 FROM alvo a WHERE c.establishment_id = a.establishment_id;
 
 DELETE FROM customer_session s USING alvo a WHERE s.establishment_id = a.establishment_id;
+
+-- Os endereços de entrega salvos (D2.1): o endereço e o pino são do cliente.
+DELETE FROM customer_address c USING alvo a WHERE c.establishment_id = a.establishment_id;
 
 DELETE FROM phone_verification v USING alvo a WHERE v.establishment_id = a.establishment_id;
 

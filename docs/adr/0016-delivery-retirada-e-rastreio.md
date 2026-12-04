@@ -78,6 +78,11 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - A distância é calculada de novo só quando o cliente muda o endereço ou o restaurante muda o próprio endereço. Nesse caso, as distâncias guardadas daquele restaurante são apagadas e recalculadas no próximo pedido de cada endereço.
 - O pedido copia a distância e a taxa no momento em que é enviado.
 - A consulta usa o mesmo serviço de rotas da previsão de chegada (`RoutingPort`, seção 7). Se os termos do serviço não permitirem guardar a distância, ela é calculada uma vez no fechamento de cada pedido, e não a cada carrinho aberto. Isso é conferido junto com os termos da geocodificação, antes da etapa D2.
+- **Conferido em 04/12/2026:**
+  - os termos do Google não trazem permissão para guardar a distância das rotas, e os do Mapbox parecem proibir guardar qualquer resultado sem contrato à parte;
+  - por isso, a distância vem do **OpenRouteService**, com os dados do mapa aberto (OpenStreetMap), cuja licença permite guardar o resultado. O plano gratuito tem 2.000 rotas por dia. Ele não tem perfil de moto: usamos o de carro, e a diferença fica dentro da folga das faixas;
+  - o plano desta seção continua: a distância é calculada uma vez por pino e guardada no endereço;
+  - se o OpenRouteService não der conta (limite, qualidade), a alternativa é o Google sem guardar nada, recalculando a cada pedido fechado: cerca de R$ 0,03 por pedido, ainda dentro do alvo.
 
 ### 5. O endereço: CEP, Google e o pino confirmado
 
@@ -86,6 +91,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - O cliente **confirma o pino no mapa**, arrastando se precisar. A coordenada salva é a do pino confirmado.
 - O OpenStreetMap tem pouca numeração de casa no Brasil, então aqui fica o Google, mesmo pago (cerca de US$ 5 a cada 1.000, com 10.000 grátis por mês, em 30/11/2026).
 - **Antes da etapa D2**, conferir nos termos do Google se podemos guardar a coordenada do pino confirmado sem prazo. Os termos limitam guardar o resultado da geocodificação, e o pino ajustado pelo cliente pode ser tratado de outro jeito. Se não puder, guardamos o endereço e geocodificamos de novo depois do prazo.
+- **Conferido em 04/12/2026:** os termos do Google deixam guardar as coordenadas por **até 30 dias** (o `place_id` pode ficar para sempre). Decidimos:
+  - o pino confirmado vale 30 dias. Uma tarefa agendada apaga, a cada hora, o pino e a distância dos endereços confirmados há mais tempo;
+  - o endereço escrito fica, e o próximo pedido pede para o cliente **confirmar o pino de novo**. É uma consulta a mais ao Google, que ainda confere se o endereço continua certo;
+  - o mapa para arrastar o pino, na D2, é o **Leaflet** com o mapa do OpenStreetMap, que já usamos na tela de Presença: sem dependência nova. O MapLibre com o Protomaps (seção 10) continua para a D4, e o pino passa para ele lá, antes de o volume pesar nos servidores do OpenStreetMap;
+  - o CEP vem do **ViaCEP**, gratuito e sem chave;
+  - para desenvolver e testar, um simulador local responde no lugar do ViaCEP, do Google e do OpenRouteService (`GEO_PROVIDER=fake`, só com banco local), como a caixa de saída das mensagens.
 
 ### 6. O entregador usa o próprio celular, ligado a vários restaurantes
 
@@ -106,7 +117,7 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - **Daí em diante, a previsão é calculada pelo nosso servidor**, comparando a posição do motoboy com o desenho da rota.
 - A rota só é pedida de novo se o motoboy sair do caminho (mais de 200 m dele) ou se atrasar muito em relação ao previsto, e **no máximo uma vez a cada 2 minutos por viagem**.
 - O motoboy marca cada entrega ao entregar. O cliente vê "você é a 2ª entrega" e a previsão até a casa dele.
-- O serviço de rotas começa pela **API de rotas do Google ou do Mapbox**. A escolha é feita na etapa D4, pelo preço e pela qualidade das rotas de moto em São Paulo naquele momento.
+- O serviço de rotas começa pela **API de rotas do Google ou do Mapbox**. A escolha é feita na etapa D4, pelo preço e pela qualidade das rotas de moto em São Paulo naquele momento. A distância da taxa (seção 4) já usa o OpenRouteService desde a D2; a D4 decide se a rota da viagem fica nele também.
 - A rota fica atrás de uma **porta** (`RoutingPort`). Um servidor de rotas próprio (OSRM ou Valhalla com o mapa do Brasil) entra no lugar sem mexer no resto, quando o volume justificar. Pela estimativa de 30/11/2026, isso acontece com dezenas de milhares de entregas por mês, porque o servidor custa cerca de US$ 264 por mês.
 
 ### 8. A posição do motoboy: só durante a entrega
@@ -145,6 +156,10 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 ### 11. Os avisos pelo WhatsApp
 
 - Usamos a **API oficial do WhatsApp (Cloud API da Meta)**, direto, sem intermediário. Ferramentas que conectam o WhatsApp do restaurante como o WhatsApp Web, sem a API, ficam de fora: vão contra as regras da Meta e o número pode ser bloqueado.
+  - Reavaliado em 04/12/2026 (Evolution API e similares), e mantido fora. O banimento cai sobre o **número do restaurante**, que costuma ser o principal canal de venda dele, e não sobre o OhChefe.
+  - "Se bloquear, a gente migra para a Meta" não funciona: o número banido em geral também fica barrado na API oficial. A migração só é tranquila enquanto o número está bom.
+  - O nosso uso é exatamente o que a Meta procura: avisos automáticos em volume, em vários números. Cada mudança do protocolo derruba as sessões, e é preciso ler o QR Code de novo em cada restaurante.
+  - A vantagem dessas ferramentas, o restaurante seguir no app do celular, a coexistência oficial já entrega.
 - **Cada restaurante usa o próprio número.** O OhChefe se cadastra como **provedor de tecnologia** da Meta, e o restaurante conecta o número dele uma vez, pela tela de cadastro da Meta dentro da gestão do delivery.
   - O número continua no **app WhatsApp Business** do celular do restaurante, ao mesmo tempo que na API (a "coexistência" da Meta, lançada em 2025). É por ele que os atendentes conversam com os clientes.
   - Antes da etapa D1, confirmar como a coexistência funciona hoje: as limitações, se as mensagens enviadas pelo app continuam sem cobrança e se a API recebe uma cópia delas. Sem a coexistência, o restaurante precisaria de um número só para o delivery.
@@ -184,6 +199,10 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - os modelos de mensagem precisam da aprovação da Meta.
 
   Até lá, o desenvolvimento usa o número de teste da Meta.
+  - Em 04/12/2026, a conta do Facebook que usaríamos estava proibida de criar portfólios empresariais, e a Meta não aceitou revisar. Sem portfólio, não dá nem para pegar o número de teste.
+  - Por isso, **o WhatsApp é desenvolvido e testado com o simulador local** (a conexão manual, a mensagem de teste e a caixa de saída de desenvolvimento) até o CNPJ.
+  - O portfólio do OhChefe será criado junto com o CNPJ, por uma conta do Facebook sem restrição, que depois dá acesso a quem desenvolve.
+  - Não se cria uma segunda conta pessoal para contornar a restrição: é contra as regras da Meta e arriscaria o portfólio e a conexão de todos os restaurantes.
 - O envio fica atrás de uma **porta** (`MessagingPort`). No ambiente local, as mensagens vão para o log, sem o telefone, como os e-mails de hoje.
 
 ### 12. Pagamento
@@ -223,7 +242,7 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 - **Dependências novas**, cada uma justificada no pull request da sua etapa:
   - no front: MapLibre e o leitor de PMTiles;
   - no app do entregador: o Capacitor e o plugin de localização em segundo plano;
-  - serviços de fora: Google (geocodificação e talvez rotas), Mapbox (talvez rotas), Meta (WhatsApp) e um serviço de CEP.
+  - serviços de fora: Google (geocodificação e talvez rotas), OpenRouteService (a distância da taxa), Mapbox (talvez rotas), Meta (WhatsApp) e o ViaCEP.
 - **A LGPD fica mais pesada.**
   - A política de privacidade e os termos de uso, adiados até o CNPJ, passam a ser obrigatórios antes de o delivery ir ao ar.
   - Os textos precisam falar do telefone, do endereço e da localização do entregador.

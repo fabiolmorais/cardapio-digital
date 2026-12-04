@@ -13,6 +13,9 @@ app:
   # O código do celular no delivery chega na caixa de saída local (o teste lê dali).
   messaging:
     provider: outbox
+  # O CEP, o mapa e as rotas pelo simulador local (respostas fixas, sem rede).
+  geo:
+    provider: fake
   # O WhatsApp: os avisos da Meta são assinados com este segredo (só dos testes), e o número é
   # conectado à mão, como no desenvolvimento.
   whatsapp:

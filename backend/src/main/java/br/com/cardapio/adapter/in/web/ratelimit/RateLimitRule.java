@@ -44,7 +44,13 @@ enum RateLimitRule {
      */
     DELIVERY_POLL(Set.of("POST"), "/api/v1/public/delivery/[^/]+/whatsapp-confirmations/poll"),
     /** O que o cliente do delivery faz: enviar o pedido e "Não é você?". */
-    DELIVERY_ACTIONS(Set.of("POST", "DELETE"), "/api/v1/public/delivery/[^/]+/(orders|customer)");
+    DELIVERY_ACTIONS(Set.of("POST", "DELETE"), "/api/v1/public/delivery/[^/]+/(orders|customer)"),
+    /**
+     * O endereço de entrega (D2.1): o CEP, achar o endereço no mapa (uma consulta paga ao Google), ver os
+     * salvos, salvar e confirmar o pino (uma consulta de rota) e remover.
+     */
+    DELIVERY_ADDRESS(Set.of("GET", "POST", "PUT", "DELETE"),
+            "/api/v1/public/delivery/[^/]+/(postal-codes/[^/]+|addresses(/[^/]+){0,2})");
 
     private final Set<String> methods;
     private final Pattern path;

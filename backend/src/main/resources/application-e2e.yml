@@ -3,6 +3,9 @@ app:
   # O código do celular no delivery chega na caixa de saída local; o Playwright lê por /api/v1/dev/outbox.
   messaging:
     provider: outbox
+  # O CEP, o mapa e as rotas pelo simulador local (respostas fixas, sem rede).
+  geo:
+    provider: fake
   # O e2e conecta um número falso ao restaurante (a caixa de saída manda por ele).
   whatsapp:
     manual-connect: true

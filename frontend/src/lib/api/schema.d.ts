@@ -181,6 +181,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/delivery/{slug}/addresses/{id}/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Confirma o pino de novo (venceu, ou o cliente arrastou); a distância é recalculada */
+        put: operations["repinDeliveryAddress"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{productId}/media-order": {
         parameters: {
             query?: never;
@@ -422,6 +439,24 @@ export interface paths {
         get?: never;
         /** Pausa (ou retoma) os pedidos novos do delivery */
         put: operations["pauseDelivery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-settings/area": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A entrega: o ponto de saída e as faixas (só retirada, se nunca mexeu) */
+        get: operations["getDeliveryArea"];
+        /** Troca a entrega; mudar o ponto de saída recalcula as distâncias dos endereços */
+        put: operations["updateDeliveryArea"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1018,6 +1053,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/delivery/{slug}/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os endereços salvos do cliente, do usado por último, com a taxa de cada um */
+        get: operations["listDeliveryAddresses"];
+        put?: never;
+        /** Salva o endereço com o pino confirmado; a resposta diz se entrega e por quanto */
+        post: operations["addDeliveryAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/addresses/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O ponto aproximado do endereço, para o pino começar perto (nada é salvo) */
+        post: operations["locateDeliveryAddress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -1410,6 +1480,23 @@ export interface paths {
         put?: never;
         /** O aparelho pergunta se já foi vinculado; se sim, recebe o token no cookie device_token */
         post: operations["claimDevicePairing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-settings/area/locate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O ponto aproximado do endereço do restaurante, para o pino começar perto (nada é salvo) */
+        post: operations["locateRestaurant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2560,6 +2647,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/delivery/{slug}/postal-codes/{postalCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A rua, o bairro e a cidade de um CEP */
+        get: operations["lookUpPostalCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/delivery/{slug}/customer": {
         parameters: {
             query?: never;
@@ -2984,6 +3088,23 @@ export interface paths {
         post?: never;
         /** Cancela um chamado aberto da mesa ("já resolvi") */
         delete: operations["cancelCall"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/delivery/{slug}/addresses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Tira o endereço da lista do cliente */
+        delete: operations["removeDeliveryAddress"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3447,6 +3568,75 @@ export interface components {
              * @enum {string}
              */
             status: "SERVING" | "PAUSED";
+        };
+        GeoPoint: {
+            /**
+             * Format: double
+             * @example -23.5505
+             */
+            latitude: number;
+            /**
+             * Format: double
+             * @example -46.6333
+             */
+            longitude: number;
+        };
+        /** @description Um endereço salvo e se o restaurante entrega nele */
+        DeliveryAddress: {
+            /** Format: uuid */
+            id: string;
+            address: components["schemas"]["DeliveryAddressLines"];
+            /**
+             * @description Numa linha, para mostrar
+             * @example Avenida Paulista, 1000, apto 31 - Bela Vista, São Paulo/SP
+             */
+            oneLine: string;
+            /** @description O ponto confirmado; vazio quando venceu (30 dias) e precisa confirmar de novo */
+            pin?: components["schemas"]["GeoPoint"];
+            /**
+             * @description DELIVERS entrega (com a taxa); OUT_OF_AREA longe demais; NEEDS_PIN confirmar o pino de novo;
+             *     NO_ROUTE sem caminho até o ponto; UNAVAILABLE o serviço de rotas não respondeu agora;
+             *     NOT_DELIVERING o restaurante não entrega (só retirada)
+             * @enum {string}
+             */
+            status: "DELIVERS" | "OUT_OF_AREA" | "NEEDS_PIN" | "NO_ROUTE" | "UNAVAILABLE" | "NOT_DELIVERING";
+            /**
+             * Format: int32
+             * @description A distância pela rota, em metros
+             * @example 3200
+             */
+            distanceMeters?: number;
+            /**
+             * Format: int64
+             * @description A taxa de entrega, em centavos; só em DELIVERS
+             * @example 700
+             */
+            feeCents?: number;
+        };
+        /** @description O endereço escrito */
+        DeliveryAddressLines: {
+            /** @example 01310-100 */
+            postalCode: string;
+            /** @example Avenida Paulista */
+            street: string;
+            /**
+             * @description O número, ou S/N
+             * @example 1000
+             */
+            number: string;
+            /** @example apto 31 */
+            complement?: string;
+            /** @example Bela Vista */
+            neighborhood: string;
+            /** @example São Paulo */
+            city: string;
+            /** @example SP */
+            state: string;
+            /**
+             * @description Para o motoboy achar
+             * @example Portão azul
+             */
+            reference?: string;
         };
         /** @description Todos os itens da lista, na ordem nova */
         ReorderRequest: {
@@ -4024,6 +4214,28 @@ export interface components {
         PauseDeliveryRequest: {
             /** @description Verdadeiro pausa os pedidos novos; falso retoma */
             paused: boolean;
+        };
+        DeliveryArea: {
+            /** @description O restaurante entrega, além da retirada */
+            delivers: boolean;
+            /** @description De onde o motoboy sai, confirmado no mapa; obrigatório para entregar */
+            origin?: components["schemas"]["GeoPoint"];
+            /** @description As faixas pela distância da rota; fora da última, não entrega */
+            bands: components["schemas"]["DeliveryFeeBand"][];
+        };
+        DeliveryFeeBand: {
+            /**
+             * Format: int32
+             * @description Até quantos metros pela rota
+             * @example 3000
+             */
+            upToMeters: number;
+            /**
+             * Format: int64
+             * @description A taxa, em centavos (0 é grátis)
+             * @example 700
+             */
+            feeCents: number;
         };
         /** @description Uma unidade nova da empresa */
         CreateUnitRequest: {
@@ -4785,6 +4997,11 @@ export interface components {
         ClaimCustomerLinkRequest: {
             token: string;
         };
+        NewDeliveryAddressRequest: {
+            address: components["schemas"]["DeliveryAddressLines"];
+            /** @description O ponto confirmado no mapa */
+            pin: components["schemas"]["GeoPoint"];
+        };
         /** @description O vídeo que o navegador vai enviar */
         VideoUploadRequest: {
             /** @example video/mp4 */
@@ -5089,6 +5306,10 @@ export interface components {
              * @example Sakura Sushi
              */
             establishmentName?: string;
+        };
+        LocateRestaurantRequest: {
+            /** @example Rua das Flores, 120, Centro, Campinas - SP */
+            address: string;
         };
         RefuseDeliveryOrderRequest: {
             /**
@@ -7005,6 +7226,21 @@ export interface components {
             onlyInHouse: string[];
             /** @description O restaurante conectou o WhatsApp: dá para confirmar o celular por ele */
             whatsapp: boolean;
+            /** @description O restaurante entrega, além da retirada */
+            delivers: boolean;
+        };
+        /** @description O que o CEP traz; rua e bairro vêm vazios no CEP de cidade inteira */
+        PostalCodeAddress: {
+            /** @example 01310-100 */
+            postalCode: string;
+            /** @example Avenida Paulista */
+            street: string;
+            /** @example Bela Vista */
+            neighborhood: string;
+            /** @example São Paulo */
+            city: string;
+            /** @example SP */
+            state: string;
         };
         /** @description A página pública do pedido de delivery ou de retirada. Preços em centavos */
         DeliveryOrder: {
@@ -8303,6 +8539,44 @@ export interface operations {
             };
         };
     };
+    repinDeliveryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                id: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GeoPoint"];
+            };
+        };
+        responses: {
+            /** @description Confirmado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAddress"];
+                };
+            };
+            /** @description Endereço de outro cliente, removido ou inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     reorderProductMedia: {
         parameters: {
             query?: never;
@@ -9060,6 +9334,59 @@ export interface operations {
             };
             /** @description O delivery está desligado */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A área */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryArea"];
+                };
+            };
+        };
+    };
+    updateDeliveryArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryArea"];
+            };
+        };
+        responses: {
+            /** @description Salva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryArea"];
+                };
+            };
+            /** @description Entregar sem o ponto ou sem faixa, faixas repetidas */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10935,6 +11262,113 @@ export interface operations {
             };
         };
     };
+    listDeliveryAddresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Os endereços (até 10) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAddress"][];
+                };
+            };
+            /** @description Celular não confirmado */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    addDeliveryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDeliveryAddressRequest"];
+            };
+        };
+        responses: {
+            /** @description Salvo */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryAddress"];
+                };
+            };
+            /** @description Celular não confirmado, ou 10 endereços salvos */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    locateDeliveryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryAddressLines"];
+            };
+        };
+        responses: {
+            /** @description O ponto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoPoint"];
+                };
+            };
+            /** @description Endereço não achado, celular não confirmado ou o mapa indisponível */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     listProducts: {
         parameters: {
             query?: {
@@ -12039,6 +12473,39 @@ export interface operations {
             };
             /** @description Pedido desconhecido, vencido, segredo errado ou token já entregue */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    locateRestaurant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocateRestaurantRequest"];
+            };
+        };
+        responses: {
+            /** @description O ponto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeoPoint"];
+                };
+            };
+            /** @description Endereço não achado, ou o serviço de mapa indisponível */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15002,6 +15469,47 @@ export interface operations {
             };
         };
     };
+    lookUpPostalCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                postalCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description O endereço do CEP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostalCodeAddress"];
+                };
+            };
+            /** @description CEP com formato inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description CEP inexistente, ou o serviço de CEP indisponível */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     getDeliveryCustomer: {
         parameters: {
             query?: never;
@@ -15785,6 +16293,38 @@ export interface operations {
             };
             /** @description O chamado já foi encerrado */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    removeDeliveryAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                id: string;
+            };
+            cookie?: {
+                delivery_customer?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removido */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Endereço de outro cliente, removido ou inexistente */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

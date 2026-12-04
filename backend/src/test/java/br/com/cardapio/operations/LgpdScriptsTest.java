@@ -93,6 +93,14 @@ class LgpdScriptsTest {
                 INSERT INTO phone_verification (id, establishment_id, phone, name, code_hash, created_at, expires_at)
                 VALUES (?, ?, '11912344321', ?, 'hash', now(), now() + interval '10 minutes')""",
                 UUID.randomUUID(), establishment, name);
+        // O endereço de entrega salvo (D2.1), com o pino.
+        jdbc.update("""
+                INSERT INTO customer_address (id, establishment_id, customer_id, postal_code, street, number,
+                                              neighborhood, city, state, latitude, longitude, pin_confirmed_at,
+                                              active, created_at, last_used_at)
+                VALUES (?, ?, ?, '01310100', ?, '1000', 'Bela Vista', 'São Paulo', 'SP', -23.56, -46.65, now(),
+                        true, now(), now())""",
+                UUID.randomUUID(), establishment, customer, "Rua de " + name);
         // O WhatsApp (D1.4): o número conectado, a conversa, o link da resposta e a confirmação.
         jdbc.update("""
                 INSERT INTO whatsapp_account (id, establishment_id, phone_number_id, display_phone, connected_at,
@@ -178,6 +186,8 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<String>read(data, "$.assinatura.plano")).isEqualTo("Pro");
         assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente Pastel do Carlos");
         assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].telefone")).containsExactly("11912344321");
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[0].enderecos[*].rua"))
+                .containsExactly("Rua de Cliente Pastel do Carlos");
         assertThat(data).doesNotContain(tanuki.email()).doesNotContain("Pastel da Ana")
                 .doesNotContain("password").doesNotContain("pin");
         assertThat(export("slug-que-nao-existe")).isEmpty();
@@ -204,6 +214,7 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente anonimizado");
         assertThat(JsonPath.<List<Object>>read(data, "$.clientes[*].telefone")).containsExactly((Object) null);
         assertThat(count("customer_session", sakura.slug())).isZero();
+        assertThat(count("customer_address", sakura.slug())).isZero();
         assertThat(count("phone_verification", sakura.slug())).isZero();
         assertThat(count("whatsapp_account", sakura.slug())).isZero();
         assertThat(count("whatsapp_conversation", sakura.slug())).isZero();
@@ -218,6 +229,7 @@ class LgpdScriptsTest {
         assertThat(export(tanuki.slug()).getFirst()).contains(tanuki.email()).contains("Pastel da Ana")
                 .contains("11912344321");
         assertThat(count("customer_session", tanuki.slug())).isOne();
+        assertThat(count("customer_address", tanuki.slug())).isOne();
         assertThat(count("phone_verification", tanuki.slug())).isOne();
         assertThat(count("whatsapp_account", tanuki.slug())).isOne();
         assertThat(count("whatsapp_conversation", tanuki.slug())).isOne();

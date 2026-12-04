@@ -13,18 +13,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** "Quem vai pedir?": o nome, o celular e o WhatsApp (ou o código). Confirmado, volta para a sacola. */
-export default function StorefrontPhonePage({ params }: PageProps<"/d/[slug]/entrar">) {
+/**
+ * "Quem vai pedir?": o nome, o celular e o WhatsApp (ou o código). Confirmado, volta para a sacola (ou
+ * para o endereço de entrega, se veio de lá).
+ */
+export default function StorefrontPhonePage({ params, searchParams }: PageProps<"/d/[slug]/entrar">) {
   return (
     <Suspense fallback={<p className="p-6 text-muted-foreground">{t.loading}</p>}>
-      <Phone params={params} />
+      <Phone params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Phone({ params }: Pick<PageProps<"/d/[slug]/entrar">, "params">) {
+async function Phone({ params, searchParams }: Pick<PageProps<"/d/[slug]/entrar">, "params" | "searchParams">) {
   await connection();
   const { slug } = await params;
+  // De onde veio: a sacola (o padrão) ou o endereço de entrega (?depois=endereco).
+  const back = (await searchParams).depois === "endereco" ? "endereco" : "sacola";
   const store = await getStorefront(slug);
   if (!store) {
     return (
@@ -35,7 +40,7 @@ async function Phone({ params }: Pick<PageProps<"/d/[slug]/entrar">, "params">) 
   }
   return (
     <StorefrontShell theme={store.brand.theme} primary={store.brand.primary} accent={store.brand.accent}>
-      <PhoneStep slug={slug} next={`/d/${slug}/sacola`} whatsapp={store.whatsapp} />
+      <PhoneStep slug={slug} next={`/d/${slug}/${back}`} whatsapp={store.whatsapp} />
     </StorefrontShell>
   );
 }
