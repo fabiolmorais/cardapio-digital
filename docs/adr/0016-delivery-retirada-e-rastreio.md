@@ -58,6 +58,10 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - o troco é sobre o total com a taxa;
   - o pedido guarda a cópia do endereço em texto (com o complemento e a referência), o ponto, a distância e a taxa daquela hora. O total da página do pedido e do painel é o dos itens de agora (um item cancelado sai) mais a taxa;
   - o ponto copiado no pedido segue a mesma regra do pino (seção 5): sai depois de 30 dias, e o texto fica. Na anonimização, o texto vira "Endereço anonimizado".
+- **Na D2.3 (04/12/2026):**
+  - "Saiu para entrega" e "Entregue" são marcados pela equipe no painel Delivery até o app do entregador (D3), que passa a marcar os dois;
+  - a saída leva os itens prontos a entregues e guarda a hora (`dispatched_at`); a entrega fecha a comanda com a forma de pagamento do pedido e com a **taxa de entrega somada ao total**, para que ela entre nos relatórios de vendas. Pedido recusado ou retirado fecha sem taxa;
+  - o cliente recebe pelo WhatsApp o aviso de "saiu", com o link da página do pedido, e o de "entregue", dentro da janela de 24 horas. O "pronto" da entrega não gera aviso: para o cliente, o que importa é a saída.
 
 ### 3. O cliente se identifica pelo telefone
 

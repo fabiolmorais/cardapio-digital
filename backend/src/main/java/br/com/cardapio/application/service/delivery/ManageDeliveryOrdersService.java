@@ -29,6 +29,7 @@ import br.com.cardapio.domain.order.model.OrderItem;
 import br.com.cardapio.domain.order.model.OrderItemStatus;
 import br.com.cardapio.domain.order.model.OrderStatus;
 import br.com.cardapio.domain.order.model.Tab;
+import br.com.cardapio.domain.shared.model.Money;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -104,10 +105,10 @@ public class ManageDeliveryOrdersService implements ManageDeliveryOrdersUseCase 
         DeliveryOrder o = entry.order();
         return new DeliveryBoard.Order(o.id(), entry.number(), o.kind(), o.status(), entry.customerName(),
                 entry.customerPhone(), entry.finishedOrders(), o.placedAt(), o.acceptedAt(), o.readyBy(), o.readyAt(),
-                o.prepMinutes(), o.payment(), o.changeFor() == null ? null : o.changeFor().cents(),
+                o.dispatchedAt(), o.prepMinutes(), o.payment(), o.changeFor() == null ? null : o.changeFor().cents(),
                 o.deliveryFee().cents(), o.destination(),
                 // O total de agora: um item cancelado pela cozinha sai da conta; a taxa continua.
-                (items.isEmpty() ? o.total() : Tab.totalOf(items)).plus(o.deliveryFee()).cents(), items.stream()
+                o.amountDue(items.isEmpty() ? o.total() : Tab.totalOf(items)).cents(), items.stream()
                         .map(i -> new DeliveryBoard.Item(i.quantity(), i.productName(), i.choices(), i.note(),
                                 i.unitPrice().cents(), i.status()))
                         .toList());
@@ -142,8 +143,8 @@ public class ManageDeliveryOrdersService implements ManageDeliveryOrdersUseCase 
             throw new DeliveryOrderStateException("Este pedido acabou de mudar. Atualize a tela.");
         }
         orders.cancelItemsOnTheWay(establishmentId, order.id(), by, OrderItem.REFUSED_BY_RESTAURANT, now);
-        // A comanda da retirada fecha zerada: não fica aberta para sempre, e não soma nas vendas.
-        closeTab(establishmentId, delivery, by, now);
+        // A comanda fecha zerada (sem a taxa de entrega): não fica aberta para sempre, e não soma nas vendas.
+        closeTab(establishmentId, delivery, Money.ZERO, by, now);
     }
 
     @Override
@@ -154,6 +155,32 @@ public class ManageDeliveryOrdersService implements ManageDeliveryOrdersUseCase 
         DeliveryOrder pickedUp = delivery.pickUp(now);
         save(pickedUp, delivery.status(), now);
         // O que estava pronto foi entregue ao cliente no balcão.
+        handOver(establishmentId, delivery, by, now);
+        closeTab(establishmentId, delivery, Money.ZERO, by, now);
+    }
+
+    @Override
+    @Transactional
+    public void dispatch(EstablishmentId establishmentId, DeliveryOrderId id, UserId by) {
+        DeliveryOrder delivery = find(establishmentId, id);
+        Instant now = clock.instant();
+        save(delivery.dispatch(now), delivery.status(), now);
+        // O que estava pronto saiu da cozinha com o motoboy.
+        handOver(establishmentId, delivery, by, now);
+    }
+
+    @Override
+    @Transactional
+    public void deliver(EstablishmentId establishmentId, DeliveryOrderId id, UserId by) {
+        DeliveryOrder delivery = find(establishmentId, id);
+        Instant now = clock.instant();
+        save(delivery.deliver(now), delivery.status(), now);
+        // O motoboy recebeu do cliente: a comanda fecha com os itens e a taxa de entrega.
+        closeTab(establishmentId, delivery, delivery.deliveryFee(), by, now);
+    }
+
+    /** Os itens prontos saem da cozinha: entregues ao cliente no balcão, ou ao motoboy. */
+    private void handOver(EstablishmentId establishmentId, DeliveryOrder delivery, UserId by, Instant now) {
         for (OrderWithItems placed : orders.findByTab(establishmentId, delivery.tabId())) {
             for (OrderItem item : placed.items()) {
                 if (item.status() == OrderItemStatus.READY
@@ -162,19 +189,22 @@ public class ManageDeliveryOrdersService implements ManageDeliveryOrdersUseCase 
                 }
             }
         }
-        closeTab(establishmentId, delivery, by, now);
     }
 
     /**
      * Fecha a comanda do pedido com a forma de pagamento que o cliente escolheu ao pedir. Sem taxa de
      * serviço: ela é do salão. Recusado, tudo cancelado, a conta é zero e não pede pagamento.
+     *
+     * @param deliveryFee a taxa de entrega, que entra no total da comanda (é receita do restaurante,
+     *                    como o rodízio); zero na retirada e na recusa
      */
-    private void closeTab(EstablishmentId establishmentId, DeliveryOrder delivery, UserId by, Instant now) {
+    private void closeTab(EstablishmentId establishmentId, DeliveryOrder delivery, Money deliveryFee, UserId by,
+                          Instant now) {
         TabView view = tabs.findView(establishmentId, delivery.tabId())
                 .orElseThrow(DeliveryOrderNotFoundException::new);
         List<OrderItem> items = new ArrayList<>();
         orders.findByTab(establishmentId, delivery.tabId()).forEach(o -> items.addAll(o.items()));
-        Tab closed = view.tab().close(by, delivery.payment(), items, now);
+        Tab closed = view.tab().close(by, delivery.payment(), items, deliveryFee, now);
         if (!tabs.close(closed, null, null)) {
             throw new DeliveryOrderStateException("Este pedido acabou de mudar. Atualize a tela.");
         }

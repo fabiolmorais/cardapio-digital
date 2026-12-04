@@ -86,6 +86,18 @@ export async function pickUpDeliveryOrder(id: string): Promise<void> {
   if (!response.ok) throw boardFailure(error);
 }
 
+/** O motoboy saiu com o pedido de entrega (até o app do entregador, quem marca é a equipe). */
+export async function dispatchDeliveryOrder(id: string): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/dispatch", { params: { path: { id } } });
+  if (!response.ok) throw boardFailure(error);
+}
+
+/** O pedido chegou ao cliente: a comanda fecha com a taxa de entrega. */
+export async function deliverDeliveryOrder(id: string): Promise<void> {
+  const { error, response } = await api.POST("/api/v1/delivery-orders/{id}/deliver", { params: { path: { id } } });
+  if (!response.ok) throw boardFailure(error);
+}
+
 export async function pauseDelivery(paused: boolean): Promise<void> {
   const { error, response } = await api.PUT("/api/v1/delivery-settings/paused", { body: { paused } });
   if (!response.ok) throw boardFailure(error);

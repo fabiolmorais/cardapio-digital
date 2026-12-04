@@ -167,7 +167,11 @@ public record Tab(
         return close(by, method, items, Money.ZERO, List.of(), now).tab();
     }
 
-    /** Fecha a comanda sem pagamento adiantado. */
+    /**
+     * Fecha a comanda sem pagamento adiantado.
+     *
+     * @param rodizio o que soma além dos itens: o rodízio (pessoas × preço) ou, no delivery, a taxa de entrega
+     */
     public Tab close(UserId by, PaymentMethod method, List<OrderItem> items, Money rodizio, Instant now) {
         return close(by, method, items, rodizio, List.of(), now).tab();
     }

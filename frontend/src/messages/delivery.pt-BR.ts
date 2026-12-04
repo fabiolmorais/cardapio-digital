@@ -174,6 +174,7 @@ export const deliveryPage = {
     } as Record<string, string>,
     readyBy: (time: string) => `Previsão: ${time}`,
     readyByDelivery: (time: string) => `Sai para entrega por volta das ${time}`,
+    dispatchedAt: (time: string) => `Saiu às ${time}. O entregador está a caminho.`,
     refusedReason: (reason: string) => `Motivo: ${reason}`,
     where: "Onde retirar",
     whereDelivery: "Onde entregar",

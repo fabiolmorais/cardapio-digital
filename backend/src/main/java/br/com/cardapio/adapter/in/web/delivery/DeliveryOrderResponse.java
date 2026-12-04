@@ -27,6 +27,7 @@ record DeliveryOrderResponse(
         @Schema(requiredMode = REQUIRED) Instant placedAt,
         Instant acceptedAt,
         Instant readyAt,
+        @Schema(description = "Quando saiu para a entrega") Instant dispatchedAt,
         @Schema(description = "Quando foi entregue ou retirado") Instant finishedAt,
         Instant refusedAt,
         @Schema(description = "O motivo da recusa, escrito pelo restaurante") String refusalReason,
@@ -57,7 +58,7 @@ record DeliveryOrderResponse(
     static DeliveryOrderResponse from(DeliveryOrderView o) {
         String accent = o.theme() == Theme.DARK ? o.color().textOnDark() : o.color().textOnLight();
         return new DeliveryOrderResponse(o.establishmentName(), o.theme(), o.color().primary(), accent, o.number(),
-                o.kind(), o.status(), o.placedAt(), o.acceptedAt(), o.readyAt(), o.finishedAt(), o.refusedAt(),
+                o.kind(), o.status(), o.placedAt(), o.acceptedAt(), o.readyAt(), o.dispatchedAt(), o.finishedAt(), o.refusedAt(),
                 o.refusalReason(), o.readyBy(), o.pickupAddress(), o.deliveryAddress(), o.addressReference(), o.payment(),
                 o.changeForCents(), o.deliveryFeeCents(), o.totalCents(),
                 o.items().stream().map(i -> new Item(i.quantity(), i.name(), ChoicesResponse.from(i.choices()),

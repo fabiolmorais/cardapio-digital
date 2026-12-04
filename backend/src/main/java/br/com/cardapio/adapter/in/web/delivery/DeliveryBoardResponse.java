@@ -40,6 +40,7 @@ record DeliveryBoardResponse(
             Instant acceptedAt,
             @Schema(description = "A previsão de ficar pronto, depois do aceite") Instant readyBy,
             @Schema(description = "Quando a cozinha terminou") Instant readyAt,
+            @Schema(description = "Quando saiu para a entrega") Instant dispatchedAt,
             @Schema(requiredMode = REQUIRED, description = "O tempo de preparo combinado", example = "30")
             int prepMinutes,
             @Schema(requiredMode = REQUIRED) PaymentMethod payment,
@@ -77,7 +78,7 @@ record DeliveryBoardResponse(
     static DeliveryBoardResponse from(DeliveryBoard board) {
         return new DeliveryBoardResponse(board.orders().stream().map(o -> new Order(o.id().value(), o.number(),
                 o.kind(), o.status(), o.customerName(), o.customerPhone(), o.finishedOrders(), o.placedAt(),
-                o.acceptedAt(), o.readyBy(), o.readyAt(), o.prepMinutes(), o.payment(), o.changeForCents(),
+                o.acceptedAt(), o.readyBy(), o.readyAt(), o.dispatchedAt(), o.prepMinutes(), o.payment(), o.changeForCents(),
                 o.deliveryFeeCents(), o.destination() == null ? null : new Destination(o.destination().address(),
                         o.destination().reference(), o.destination().distanceMeters()),
                 o.totalCents(), o.items().stream().map(i -> new Item(i.quantity(), i.name(),

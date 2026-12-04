@@ -111,8 +111,11 @@ public class NotifyDeliveryCustomerService implements NotifyDeliveryCustomerUseC
                     : ", para entregar. Sai para a entrega por volta das ")
                     + HOUR.format(delivery.readyBy().atZone(timeZones.timeZoneOf(delivery.establishmentId())))
                     + ". Acompanhe: " + publicUrl + "/p/" + delivery.publicToken();
-            // Na entrega, o aviso seguinte é o "saiu para entrega" (D2.3): o cliente não vem buscar.
+            // Na entrega, o aviso seguinte é o "saiu para entrega": o cliente não vem buscar.
             case READY -> pickup ? restaurant + ": o seu pedido nº " + number + " está pronto. Pode vir buscar!" : null;
+            case OUT_FOR_DELIVERY -> restaurant + ": o seu pedido nº " + number + " saiu para a entrega e chega já já. "
+                    + "Acompanhe: " + publicUrl + "/p/" + delivery.publicToken();
+            case DELIVERED -> restaurant + ": pedido nº " + number + " entregue. Bom apetite!";
             case REFUSED -> restaurant + ": não conseguimos aceitar o seu pedido nº " + number + ". Motivo: "
                     + delivery.refusalReason();
             default -> null;

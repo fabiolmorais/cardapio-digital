@@ -11,7 +11,7 @@ import { fetchDeliveryOrder, type DeliveryOrder } from "./storefront-api";
 
 const t = deliveryPage.order;
 
-/** O caminho da retirada e o da entrega (o "saiu" e o "entregue" chegam com o painel, na D2.3). */
+/** O caminho da retirada e o da entrega (o "saiu" e o "entregue" são marcados no painel). */
 const PICKUP_STEPS = ["RECEIVED", "ACCEPTED", "READY", "PICKED_UP"] as const;
 const DELIVERY_STEPS = ["RECEIVED", "ACCEPTED", "READY", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
 /** De quanto em quanto tempo a página pergunta de novo, até o pedido terminar. */
@@ -60,6 +60,9 @@ export function OrderTracker({ token, initial }: { token: string; initial: Deliv
           <p className="text-(--mesa-muted)">
             {delivery ? t.readyByDelivery(time(order.readyBy)) : t.readyBy(time(order.readyBy))}
           </p>
+        )}
+        {order.status === "OUT_FOR_DELIVERY" && order.dispatchedAt && (
+          <p className="text-(--mesa-muted)">{t.dispatchedAt(time(order.dispatchedAt))}</p>
         )}
       </section>
 

@@ -1537,6 +1537,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-orders/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Saiu para entrega": o pedido pronto sai com o motoboy, e o cliente é avisado */
+        post: operations["dispatchDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/delivery-orders/{id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Entregue": a entrega termina e a comanda fecha com o pagamento do cliente e a taxa */
+        post: operations["deliverDeliveryOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-orders/{id}/accept": {
         parameters: {
             query?: never;
@@ -7301,6 +7335,11 @@ export interface components {
             readyAt?: string;
             /**
              * Format: date-time
+             * @description Quando saiu para a entrega
+             */
+            dispatchedAt?: string;
+            /**
+             * Format: date-time
              * @description Quando foi entregue ou retirado
              */
             finishedAt?: string;
@@ -7813,6 +7852,11 @@ export interface components {
              * @description Quando a cozinha terminou
              */
             readyAt?: string;
+            /**
+             * Format: date-time
+             * @description Quando saiu para a entrega
+             */
+            dispatchedAt?: string;
             /**
              * Format: int32
              * @description O tempo de preparo combinado
@@ -12658,6 +12702,82 @@ export interface operations {
                 };
             };
             /** @description Ainda não está pronto, ou já terminou */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    dispatchDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saiu */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é um pedido deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Não é de entrega, ainda não está pronto, ou já saiu */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deliverDeliveryOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entregue */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é um pedido deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Ainda não saiu para a entrega, ou já terminou */
             409: {
                 headers: {
                     [name: string]: unknown;

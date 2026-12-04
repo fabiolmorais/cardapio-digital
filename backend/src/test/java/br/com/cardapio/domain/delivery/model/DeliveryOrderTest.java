@@ -177,4 +177,24 @@ class DeliveryOrderTest {
         assertThatThrownBy(() -> delivery(5980, PaymentMethod.PIX, null).accept(30, NOW).markReady(NOW).pickUp(NOW))
                 .isInstanceOf(DeliveryOrderStateException.class);
     }
+
+    @Test
+    void theDeliveryLeavesWhenReadyAndEndsWhenDelivered() {
+        DeliveryOrder ready = delivery(5980, PaymentMethod.PIX, null).accept(30, NOW).markReady(LATER);
+        assertThatThrownBy(() -> ready.deliver(LATER)).isInstanceOf(DeliveryOrderStateException.class);
+        DeliveryOrder out = ready.dispatch(LATER);
+        assertThat(out.status()).isEqualTo(DeliveryStatus.OUT_FOR_DELIVERY);
+        assertThat(out.dispatchedAt()).isEqualTo(LATER);
+        assertThatThrownBy(() -> out.dispatch(LATER)).isInstanceOf(DeliveryOrderStateException.class);
+        DeliveryOrder delivered = out.deliver(LATER.plusSeconds(600));
+        assertThat(delivered.status()).isEqualTo(DeliveryStatus.DELIVERED);
+        assertThat(delivered.finishedAt()).isEqualTo(LATER.plusSeconds(600));
+        assertThat(delivered.dispatchedAt()).isEqualTo(LATER);
+        assertThat(delivered.amountDue(Money.ofCents(5980))).isEqualTo(Money.ofCents(6880));
+        // A retirada não sai para a entrega; recebido ainda não sai.
+        assertThatThrownBy(() -> pickup(PaymentMethod.PIX, null).accept(30, NOW).markReady(NOW).dispatch(NOW))
+                .isInstanceOf(DeliveryOrderStateException.class);
+        assertThatThrownBy(() -> delivery(5980, PaymentMethod.PIX, null).dispatch(NOW))
+                .isInstanceOf(DeliveryOrderStateException.class);
+    }
 }

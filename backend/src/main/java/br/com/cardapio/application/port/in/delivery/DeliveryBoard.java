@@ -38,7 +38,8 @@ public record DeliveryBoard(List<Order> orders, long placedToday, boolean enable
      */
     public record Order(DeliveryOrderId id, int number, DeliveryKind kind, DeliveryStatus status,
                         String customerName, String customerPhone, long finishedOrders, Instant placedAt,
-                        Instant acceptedAt, Instant readyBy, Instant readyAt, int prepMinutes, PaymentMethod payment,
+                        Instant acceptedAt, Instant readyBy, Instant readyAt, Instant dispatchedAt, int prepMinutes,
+                        PaymentMethod payment,
                         Long changeForCents, long deliveryFeeCents, DeliveryDestination destination,
                         long totalCents, List<Item> items) {
 

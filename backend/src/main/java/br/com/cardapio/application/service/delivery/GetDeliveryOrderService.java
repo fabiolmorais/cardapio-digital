@@ -56,13 +56,13 @@ public class GetDeliveryOrderService implements GetDeliveryOrderUseCase {
         String pickupAddress = settings.find(establishmentId).map(DeliverySettings::pickupAddress).orElse(null);
         return new DeliveryOrderView(brand.name(), brand.color(), brand.theme(), placed.order().number(),
                 delivery.kind(), delivery.status(), delivery.placedAt(), delivery.acceptedAt(), delivery.readyAt(),
-                delivery.finishedAt(), delivery.refusedAt(), delivery.refusalReason(), delivery.readyBy(),
+                delivery.dispatchedAt(), delivery.finishedAt(), delivery.refusedAt(), delivery.refusalReason(), delivery.readyBy(),
                 pickupAddress, to == null ? null : to.address(), to == null ? null : to.reference(),
                 delivery.payment(), delivery.changeFor() == null ? null : delivery.changeFor().cents(),
                 delivery.deliveryFee().cents(),
                 // O total de agora: um item cancelado pelo restaurante sai da conta; a taxa continua.
-                (placed.items().isEmpty() ? delivery.total() : Tab.totalOf(placed.items()))
-                        .plus(delivery.deliveryFee()).cents(),
+                delivery.amountDue(placed.items().isEmpty() ? delivery.total() : Tab.totalOf(placed.items()))
+                        .cents(),
                 placed.items().stream()
                         .map(i -> new DeliveryOrderView.Item(i.quantity(), i.productName(), i.choices(), i.note(),
                                 i.unitPrice().cents(), i.status() == OrderItemStatus.CANCELED))

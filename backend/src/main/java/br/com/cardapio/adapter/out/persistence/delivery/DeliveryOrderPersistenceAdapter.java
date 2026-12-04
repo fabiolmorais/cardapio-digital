@@ -74,12 +74,12 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
                                                     public_token, payment_method, change_for_cents, total_cents,
                                                     delivery_fee_cents, customer_address_id, address_text,
                                                     address_reference, latitude, longitude, distance_m,
-                                                    prep_minutes, placed_at, accepted_at, ready_at, finished_at,
-                                                    refused_at, canceled_at, refusal_reason)
+                                                    prep_minutes, placed_at, accepted_at, ready_at, dispatched_at,
+                                                    finished_at, refused_at, canceled_at, refusal_reason)
                         VALUES (:id, :establishmentId, :tabId, :orderId, :customerId, :kind, :status, :token, :payment,
                                 :changeFor, :total, :fee, :addressId, :addressText, :addressReference, :latitude,
-                                :longitude, :distance, :prepMinutes, :placedAt, :acceptedAt, :readyAt, :finishedAt,
-                                :refusedAt, :canceledAt, :refusalReason)
+                                :longitude, :distance, :prepMinutes, :placedAt, :acceptedAt, :readyAt, :dispatchedAt,
+                                :finishedAt, :refusedAt, :canceledAt, :refusalReason)
                         """)
                 .param("id", o.id().value())
                 .param("establishmentId", o.establishmentId().value())
@@ -103,6 +103,7 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
                 .param("placedAt", utc(o.placedAt()))
                 .param("acceptedAt", utc(o.acceptedAt()))
                 .param("readyAt", utc(o.readyAt()))
+                .param("dispatchedAt", utc(o.dispatchedAt()))
                 .param("finishedAt", utc(o.finishedAt()))
                 .param("refusedAt", utc(o.refusedAt()))
                 .param("canceledAt", utc(o.canceledAt()))
@@ -173,7 +174,8 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
         return jdbc.sql("""
                         UPDATE delivery_order
                            SET status = :status, prep_minutes = :prepMinutes, accepted_at = :acceptedAt,
-                               ready_at = :readyAt, finished_at = :finishedAt, refused_at = :refusedAt,
+                               ready_at = :readyAt, dispatched_at = :dispatchedAt, finished_at = :finishedAt,
+                               refused_at = :refusedAt,
                                canceled_at = :canceledAt, refusal_reason = :refusalReason
                          WHERE id = :id AND establishment_id = :establishmentId AND status = :expected
                         """)
@@ -181,6 +183,7 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
                 .param("prepMinutes", o.prepMinutes())
                 .param("acceptedAt", utc(o.acceptedAt()))
                 .param("readyAt", utc(o.readyAt()))
+                .param("dispatchedAt", utc(o.dispatchedAt()))
                 .param("finishedAt", utc(o.finishedAt()))
                 .param("refusedAt", utc(o.refusedAt()))
                 .param("canceledAt", utc(o.canceledAt()))
@@ -256,7 +259,8 @@ class DeliveryOrderPersistenceAdapter implements DeliveryOrderPort, StorefrontPo
                 PaymentMethod.valueOf(rs.getString("payment_method")), change,
                 Money.ofCents(rs.getLong("total_cents")), Money.ofCents(rs.getLong("delivery_fee_cents")),
                 destination, rs.getInt("prep_minutes"), instant(rs, "placed_at"),
-                instant(rs, "accepted_at"), instant(rs, "ready_at"), instant(rs, "finished_at"),
+                instant(rs, "accepted_at"), instant(rs, "ready_at"), instant(rs, "dispatched_at"),
+                instant(rs, "finished_at"),
                 instant(rs, "refused_at"), instant(rs, "canceled_at"), rs.getString("refusal_reason"));
     }
 

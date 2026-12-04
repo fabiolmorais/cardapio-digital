@@ -176,3 +176,16 @@ export async function placePickupOrder(slug: string, productId: string, name: st
     await customer.dispose();
   }
 }
+
+/** A cozinha faz tudo o que está na fila (pela API, como a tela da cozinha faria). */
+export async function kitchenFinishes(request: APIRequestContext, auth: Record<string, string>) {
+  const queue = await request.get(`${API_URL}/api/v1/order-items`, { headers: auth, params: { page: 0, size: 100 } });
+  expect(queue.status()).toBe(200);
+  for (const item of (await queue.json()).content as { id: string }[]) {
+    for (const step of ["start", "ready"]) {
+      expect((await request.post(`${API_URL}/api/v1/order-items/${item.id}/${step}`, { headers: auth })).status()).toBe(
+        204,
+      );
+    }
+  }
+}

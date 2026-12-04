@@ -271,4 +271,78 @@ class DeliveryOrderFlowTest {
         assertThat(row.get("distance_m")).isNotNull();
         assertThat(send("GET", null, "/api/v1/public/delivery-orders/" + token, null)).hasStatusOk();
     }
+
+    /** Aceita e a cozinha termina todos os itens (pela API, como a tela da cozinha faria). */
+    private void acceptAndCook(Restaurant r, String deliveryOrderId) throws Exception {
+        assertThat(send("POST", r.owner(), "/api/v1/delivery-orders/" + deliveryOrderId + "/accept",
+                "{\"prepMinutes\":20}")).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult queue = send("GET", r.owner(), "/api/v1/order-items", null);
+        for (String item : JsonPath.<List<String>>read(queue.getResponse().getContentAsString(), "$.content[*].id")) {
+            assertThat(send("POST", r.owner(), "/api/v1/order-items/" + item + "/ready", null))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+        }
+    }
+
+    private String idOf(String token) {
+        return jdbc.queryForObject("SELECT id FROM delivery_order WHERE public_token = ?", UUID.class, token)
+                .toString();
+    }
+
+    @Test
+    void theOrderLeavesWithTheCourierAndTheTabClosesWithTheFee() throws Exception {
+        Cookie joao = identify(sakura, "João");
+        String token = json(order(sakura, joao, address(sakura, joao, 0.02), 2, "CASH", 10000L), "$.token");
+        String id = idOf(token);
+        String orders = "/api/v1/delivery-orders/";
+
+        // Antes de ficar pronto, não sai; e não se entrega o que não saiu.
+        assertThat(send("POST", sakura.owner(), orders + id + "/dispatch", null)).hasStatus(HttpStatus.CONFLICT);
+        acceptAndCook(sakura, id);
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-orders", null), "$.orders[0].status")).isEqualTo("READY");
+        assertThat(send("POST", sakura.owner(), orders + id + "/deliver", null)).hasStatus(HttpStatus.CONFLICT);
+        // A retirada não vale para a entrega.
+        assertThat(send("POST", sakura.owner(), orders + id + "/pickup", null)).hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(send("POST", sakura.owner(), orders + id + "/dispatch", null)).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult board = send("GET", sakura.owner(), "/api/v1/delivery-orders", null);
+        assertThat(json(board, "$.orders[0].status")).isEqualTo("OUT_FOR_DELIVERY");
+        assertThat(json(board, "$.orders[0].dispatchedAt")).isNotEqualTo("null");
+        MvcTestResult page = send("GET", null, "/api/v1/public/delivery-orders/" + token, null);
+        assertThat(json(page, "$.status")).isEqualTo("OUT_FOR_DELIVERY");
+        assertThat(json(page, "$.dispatchedAt")).isNotEqualTo("null");
+        // Os itens saíram da cozinha com o motoboy.
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/order-items", null), "$.totalElements")).isEqualTo("0");
+        // Sair de novo, não.
+        assertThat(send("POST", sakura.owner(), orders + id + "/dispatch", null)).hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(send("POST", sakura.owner(), orders + id + "/deliver", null)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(JsonPath.<List<Object>>read(send("GET", sakura.owner(), "/api/v1/delivery-orders", null).getResponse()
+                .getContentAsString(), "$.orders")).isEmpty();
+        assertThat(json(send("GET", null, "/api/v1/public/delivery-orders/" + token, null), "$.status"))
+                .isEqualTo("DELIVERED");
+        // A comanda fecha com os itens (R$ 59,80) e a taxa (R$ 9,00), no dinheiro.
+        Map<String, Object> tab = jdbc.queryForMap("SELECT t.status, t.total_cents, t.payment_method"
+                + " FROM delivery_order d JOIN tab t ON t.id = d.tab_id WHERE d.public_token = ?", token);
+        assertThat(tab).containsEntry("status", "CLOSED").containsEntry("total_cents", 6880L)
+                .containsEntry("payment_method", "CASH");
+        // O próximo pedido do João mostra que ele já recebeu um.
+        assertThat(order(sakura, joao, address(sakura, joao, 0.02), 2, "PIX", null)).hasStatus(HttpStatus.CREATED);
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-orders", null), "$.orders[0].finishedOrders")).isEqualTo("1");
+    }
+
+    @Test
+    void anotherRestaurantCannotDispatchNorDeliver() throws Exception {
+        Cookie joao = identify(sakura, "João");
+        String id = idOf(json(order(sakura, joao, address(sakura, joao, 0.01), 2, "PIX", null), "$.token"));
+        acceptAndCook(sakura, id);
+        Restaurant tanuki = newRestaurant("Tanuki Lámen");
+        assertThat(send("POST", tanuki.owner(), "/api/v1/delivery-orders/" + id + "/dispatch", null))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + id + "/dispatch", null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(send("POST", tanuki.owner(), "/api/v1/delivery-orders/" + id + "/deliver", null))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-orders", null), "$.orders[0].status"))
+                .isEqualTo("OUT_FOR_DELIVERY");
+    }
 }

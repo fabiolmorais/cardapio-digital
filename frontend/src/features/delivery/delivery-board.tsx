@@ -16,7 +16,9 @@ import { messages } from "@/messages/pt-BR";
 import { cn } from "cn";
 import {
   acceptDeliveryOrder,
+  deliverDeliveryOrder,
   DELIVERY_BOARD_KEY,
+  dispatchDeliveryOrder,
   pauseDelivery,
   pickUpDeliveryOrder,
   type DeliveryBoard as Board,
@@ -383,17 +385,26 @@ function CookingOrder({ order }: { order: DeliveryBoardOrder }) {
 
 function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
   const queryClient = useQueryClient();
-  const pickUp = useMutation({
-    mutationFn: () => pickUpDeliveryOrder(order.id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: DELIVERY_BOARD_KEY }),
-  });
+  const settle = () => queryClient.invalidateQueries({ queryKey: DELIVERY_BOARD_KEY });
+  const pickUp = useMutation({ mutationFn: () => pickUpDeliveryOrder(order.id), onSettled: settle });
+  const dispatch = useMutation({ mutationFn: () => dispatchDeliveryOrder(order.id), onSettled: settle });
+  const deliver = useMutation({ mutationFn: () => deliverDeliveryOrder(order.id), onSettled: settle });
   const out = order.status === "OUT_FOR_DELIVERY";
+  const ready = order.status === "READY";
+  const error = pickUp.error ?? dispatch.error ?? deliver.error;
+  const detail = out
+    ? order.dispatchedAt
+      ? t.outSince(clock(order.dispatchedAt))
+      : ""
+    : order.readyAt
+      ? t.waitingSince(clock(order.readyAt))
+      : "";
   return (
     <Card order={order}>
       <Head
         order={order}
         tone={out ? undefined : "info"}
-        detail={order.readyAt ? t.waitingSince(clock(order.readyAt)) : ""}
+        detail={detail}
         side={<Badge tone={out ? "neutral" : "info"}>{out ? t.kitchen.out : t.kitchen.ready}</Badge>}
       />
       <Destination order={order} />
@@ -401,14 +412,24 @@ function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
         <span>{t.receive(paymentText(order))}</span>
         <span className="font-mono tabular-nums">{formatCents(order.totalCents)}</span>
       </Row>
-      {pickUp.error && (
+      {error && (
         <p role="alert" className="text-sm text-destructive">
-          {pickUp.error.message}
+          {error.message}
         </p>
       )}
-      {order.kind === "PICKUP" && order.status === "READY" && (
+      {order.kind === "PICKUP" && ready && (
         <Button className="h-11" disabled={pickUp.isPending} onClick={() => pickUp.mutate()}>
           {pickUp.isPending ? t.pickingUp : t.pickUp}
+        </Button>
+      )}
+      {order.kind === "DELIVERY" && ready && (
+        <Button className="h-11" disabled={dispatch.isPending} onClick={() => dispatch.mutate()}>
+          {dispatch.isPending ? t.dispatching : t.dispatch}
+        </Button>
+      )}
+      {order.kind === "DELIVERY" && out && (
+        <Button className="h-11" disabled={deliver.isPending} onClick={() => deliver.mutate()}>
+          {deliver.isPending ? t.delivering : t.deliver}
         </Button>
       )}
     </Card>
