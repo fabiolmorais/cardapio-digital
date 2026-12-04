@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, KeyRound, QrCode, Smartphone, Tablet, Tv } from "lucide-react";
+import { Bike, Clock, KeyRound, QrCode, Smartphone, Tablet, Tv } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,8 +28,8 @@ import {
 
 const t = messages.devices;
 
-const TYPES: DeviceType[] = ["WAITER", "KITCHEN", "TV"];
-const ICONS = { WAITER: Smartphone, KITCHEN: Tablet, TV: Tv } as const;
+const TYPES: DeviceType[] = ["WAITER", "KITCHEN", "TV", "COURIER"];
+const ICONS = { WAITER: Smartphone, KITCHEN: Tablet, TV: Tv, COURIER: Bike } as const;
 /** Enquanto algum aparelho ainda não buscou o token, a lista se atualiza sozinha. */
 const WAITING_REFRESH_MS = 4_000;
 

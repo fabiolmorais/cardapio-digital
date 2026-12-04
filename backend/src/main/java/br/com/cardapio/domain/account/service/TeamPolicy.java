@@ -6,10 +6,10 @@ import br.com.cardapio.domain.account.model.Role;
 /**
  * Quem pode mexer em quem na equipe.
  *
- * - Dono: cadastra e altera gerente, garçom e cozinha.
- * - Gerente: só garçom e cozinha (não cria outro gerente nem mexe em gerente).
+ * - Dono: cadastra e altera gerente, garçom, cozinha e entregador.
+ * - Gerente: só garçom, cozinha e entregador (não cria outro gerente nem mexe em gerente).
  * - Ninguém altera o dono pela tela da equipe.
- * - Garçom e cozinha não mexem na equipe.
+ * - Garçom, cozinha e entregador não mexem na equipe.
  *
  * Como o dono não pode ser alterado e o gerente não mexe em gerente, ninguém consegue
  * desativar a si mesmo por aqui.
@@ -28,8 +28,8 @@ public final class TeamPolicy {
         }
         boolean allowed = switch (actor) {
             case OWNER -> true;
-            case MANAGER -> targetRole == Role.STAFF || targetRole == Role.KITCHEN;
-            case STAFF, KITCHEN -> false;
+            case MANAGER -> targetRole == Role.STAFF || targetRole == Role.KITCHEN || targetRole == Role.COURIER;
+            case STAFF, KITCHEN, COURIER -> false;
         };
         if (!allowed) {
             throw new TeamPermissionException("Seu papel não permite cadastrar ou alterar " + label(targetRole));
@@ -42,6 +42,7 @@ public final class TeamPolicy {
             case MANAGER -> "gerentes";
             case STAFF -> "garçons";
             case KITCHEN -> "a cozinha";
+            case COURIER -> "entregadores";
         };
     }
 }

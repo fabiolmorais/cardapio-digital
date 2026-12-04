@@ -7,12 +7,19 @@ import br.com.cardapio.domain.device.model.Device;
 import br.com.cardapio.domain.device.model.DeviceId;
 import br.com.cardapio.domain.device.model.DeviceSecretHash;
 
+import java.time.Instant;
 import java.util.Optional;
 
 public interface DevicePort {
 
     /** Grava um aparelho novo ou as mudanças de um que já existe. */
     void save(Device device);
+
+    /**
+     * Marca que o aparelho foi visto agora, só se ainda estiver vinculado. Não grava o aparelho
+     * inteiro: um desvínculo feito ao mesmo tempo não pode ser desfeito pelo "visto agora".
+     */
+    void markSeen(EstablishmentId establishmentId, DeviceId id, Instant at);
 
     /** Aparelhos ativos do restaurante, por nome. */
     ResultPage<Device> findActive(EstablishmentId establishmentId, PageQuery page);

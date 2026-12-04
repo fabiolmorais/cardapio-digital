@@ -74,6 +74,8 @@ public class PinLoginService implements PinLoginUseCase {
         Membership membership = team.findMember(establishmentId, command.memberId())
                 .map(TeamMember::membership)
                 .filter(Membership::canUsePin)
+                // O entregador só entra no celular de entregador, e só ele entra nesse celular.
+                .filter(m -> device.acceptsPinFrom(m.role()))
                 .orElseThrow(TeamMemberNotFoundException::new);
 
         Instant now = clock.instant();

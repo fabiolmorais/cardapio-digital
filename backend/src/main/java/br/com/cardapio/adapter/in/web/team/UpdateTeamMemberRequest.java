@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Pattern;
 
 @Schema(name = "UpdateTeamMemberRequest", description = "Só os campos enviados mudam")
 record UpdateTeamMemberRequest(
-        @Schema(description = "Novo papel: MANAGER, STAFF ou KITCHEN") Role role,
+        @Schema(description = "Novo papel: MANAGER, STAFF, KITCHEN ou COURIER") Role role,
         @Schema(description = "Novo PIN: 6 números", example = "739105") @Pattern(regexp = "\\d{6}") String pin
 ) {
     UpdateTeamMemberCommand toCommand(AuthenticatedUser user, MembershipId memberId) {

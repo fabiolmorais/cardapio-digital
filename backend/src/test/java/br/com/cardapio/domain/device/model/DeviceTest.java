@@ -1,6 +1,7 @@
 package br.com.cardapio.domain.device.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
+import br.com.cardapio.domain.account.model.Role;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
 import org.junit.jupiter.api.Test;
 
@@ -45,6 +46,23 @@ class DeviceTest {
         assertThat(tv.seen(NOW.plusSeconds(30)).lastSeenAt()).isEqualTo(NOW.plusSeconds(30));
         assertThat(tv.acceptsPinLogin()).isFalse();
         assertThat(Device.link(sakura, "Tablet", DeviceType.KITCHEN, NOW).acceptsPinLogin()).isTrue();
+    }
+
+    @Test
+    void courierPhoneTakesOnlyCourierPinsAndCouriersOnlyEnterOnTheirPhone() {
+        Device courierPhone = Device.link(sakura, "Celular do Jonas", DeviceType.COURIER, NOW);
+        Device waiterPhone = Device.link(sakura, "Celular do salão", DeviceType.WAITER, NOW);
+        Device kitchen = Device.link(sakura, "Tablet", DeviceType.KITCHEN, NOW);
+        Device tv = Device.link(sakura, "TV", DeviceType.TV, NOW);
+
+        assertThat(courierPhone.acceptsPinFrom(Role.COURIER)).isTrue();
+        assertThat(courierPhone.acceptsPinFrom(Role.STAFF)).isFalse();
+        assertThat(courierPhone.acceptsPinFrom(Role.MANAGER)).isFalse();
+        assertThat(waiterPhone.acceptsPinFrom(Role.STAFF)).isTrue();
+        assertThat(waiterPhone.acceptsPinFrom(Role.COURIER)).isFalse();
+        assertThat(kitchen.acceptsPinFrom(Role.KITCHEN)).isTrue();
+        assertThat(kitchen.acceptsPinFrom(Role.COURIER)).isFalse();
+        assertThat(tv.acceptsPinFrom(Role.STAFF)).isFalse();
     }
 
     @Test

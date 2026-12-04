@@ -78,13 +78,21 @@ interface MembershipJpaRepository extends JpaRepository<MembershipJpaEntity, UUI
             countQuery = "SELECT count(m) FROM MembershipJpaEntity m WHERE m.establishmentId = :establishmentId")
     Page<TeamMemberAccessRow> findTeam(@Param("establishmentId") UUID establishmentId, Pageable pageable);
 
-    /** Quem pode entrar por PIN: ativos e que não são o dono. */
-    @Query(value = TEAM_MEMBER + " AND m.active = true AND m.role <> 'OWNER' ORDER BY lower(u.name), m.id",
+    /**
+     * Quem pode entrar por PIN: ativos e que não são o dono. No celular do entregador, só os
+     * entregadores; nos outros aparelhos, todos menos eles.
+     */
+    @Query(value = TEAM_MEMBER + """
+             AND m.active = true AND m.role <> 'OWNER'
+             AND ((:couriers = true AND m.role = 'COURIER') OR (:couriers = false AND m.role <> 'COURIER'))
+            ORDER BY lower(u.name), m.id""",
             countQuery = """
                     SELECT count(m) FROM MembershipJpaEntity m
                      WHERE m.establishmentId = :establishmentId AND m.active = true AND m.role <> 'OWNER'
+                       AND ((:couriers = true AND m.role = 'COURIER') OR (:couriers = false AND m.role <> 'COURIER'))
                     """)
-    Page<TeamMemberRow> findPinMembers(@Param("establishmentId") UUID establishmentId, Pageable pageable);
+    Page<TeamMemberRow> findPinMembers(@Param("establishmentId") UUID establishmentId,
+                                       @Param("couriers") boolean couriers, Pageable pageable);
 
     /**
      * SELECT … FOR UPDATE: trava a linha do vínculo até o fim da transação. Outra transação que

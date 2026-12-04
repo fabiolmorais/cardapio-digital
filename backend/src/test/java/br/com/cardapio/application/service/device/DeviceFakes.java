@@ -90,6 +90,14 @@ final class DeviceFakes implements DevicePairingPort, DevicePort, DeviceSessionP
     public void save(Device device) { devices.put(device.id(), device); }
 
     @Override
+    public void markSeen(EstablishmentId establishmentId, DeviceId id, Instant at) {
+        Device device = devices.get(id);
+        if (device != null && device.isActive() && device.establishmentId().equals(establishmentId)) {
+            devices.put(id, device.seen(at));
+        }
+    }
+
+    @Override
     public ResultPage<Device> findActive(EstablishmentId establishmentId, PageQuery page) {
         List<Device> all = devices.values().stream()
                 .filter(d -> d.establishmentId().equals(establishmentId) && d.isActive())

@@ -35,6 +35,14 @@ final class PinLoginFakes implements DevicePort, TeamMemberPort, PinLockoutPort,
     public void save(Device device) { devices.put(device.id(), device); }
 
     @Override
+    public void markSeen(EstablishmentId establishmentId, DeviceId id, Instant at) {
+        Device device = devices.get(id);
+        if (device != null && device.isActive() && device.establishmentId().equals(establishmentId)) {
+            devices.put(id, device.seen(at));
+        }
+    }
+
+    @Override
     public Optional<LinkedDevice> findActiveByTokenHash(DeviceSecretHash tokenHash) {
         return devices.values().stream().filter(d -> d.isActive() && tokenHash.equals(d.tokenHash())).findFirst()
                 .map(d -> new LinkedDevice(d, "Sakura Sushi"));
@@ -60,7 +68,9 @@ final class PinLoginFakes implements DevicePort, TeamMemberPort, PinLockoutPort,
     public ResultPage<TeamMember> findTeam(EstablishmentId establishmentId, PageQuery page) { throw unused(); }
 
     @Override
-    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, PageQuery page) { throw unused(); }
+    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, boolean couriers, PageQuery page) {
+        throw unused();
+    }
 
     @Override
     public void addMember(User user, Membership membership) { throw unused(); }

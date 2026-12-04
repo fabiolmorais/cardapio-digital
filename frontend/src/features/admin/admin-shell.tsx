@@ -133,6 +133,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // No celular, o menu fica recolhido atrás do botão (hambúrguer); no computador, sempre aberto.
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  // O entregador não usa o painel (D3.1): as telas da equipe dariam 403. Vai para o app dele.
+  const router = useRouter();
+  const courier = role === "COURIER";
+  useEffect(() => {
+    if (courier) router.replace("/entregador/inicio");
+  }, [courier, router]);
+  if (courier) return <p className="p-8 text-muted-foreground">{messages.courier.loading}</p>;
 
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">

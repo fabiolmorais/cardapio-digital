@@ -18,6 +18,8 @@ class TeamPolicyTest {
             "OWNER,   KITCHEN",
             "MANAGER, STAFF",
             "MANAGER, KITCHEN",
+            "OWNER,   COURIER",
+            "MANAGER, COURIER",
     })
     void allowed(Role actor, Role target) {
         assertThatCode(() -> TeamPolicy.checkCanManage(actor, target)).doesNotThrowAnyException();
@@ -31,6 +33,9 @@ class TeamPolicyTest {
             "STAFF,   STAFF",
             "STAFF,   KITCHEN",
             "KITCHEN, KITCHEN",
+            "STAFF,   COURIER",
+            "COURIER, COURIER",
+            "COURIER, STAFF",
     })
     void denied(Role actor, Role target) {
         assertThatThrownBy(() -> TeamPolicy.checkCanManage(actor, target))

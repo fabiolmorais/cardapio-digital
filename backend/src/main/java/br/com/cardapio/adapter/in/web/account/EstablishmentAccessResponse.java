@@ -18,7 +18,7 @@ record EstablishmentAccessResponse(
         @Schema(requiredMode = REQUIRED) RoleDto role
 ) {
 
-    enum RoleDto { OWNER, MANAGER, STAFF, KITCHEN }
+    enum RoleDto { OWNER, MANAGER, STAFF, KITCHEN, COURIER }
 
     static EstablishmentAccessResponse from(EstablishmentAccess a) {
         return new EstablishmentAccessResponse(a.establishmentId().value(), a.name(), a.slug(), a.timeZone(),

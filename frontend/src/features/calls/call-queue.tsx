@@ -37,7 +37,7 @@ import { PaymentDialog } from "./payment-dialog";
 import { useLiveCalls } from "./use-live-calls";
 
 const t = messages.panel.calls;
-type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
 
 /** O relógio da tela, de segundo em segundo, para os cronômetros andarem sozinhos. */
 export function useNow() {
@@ -79,7 +79,7 @@ export function CallQueue({ role, sector = null }: { role: Role; sector?: string
   const [releasing, setReleasing] = useState<StaffCall | null>(null);
   const [paying, setPaying] = useState<StaffCall | null>(null);
   const [activating, setActivating] = useState<RodizioTarget | null>(null);
-  const canAct = role !== "KITCHEN";
+  const canAct = role !== "KITCHEN" && role !== "COURIER";
 
   async function act(id: string, action: (id: string) => Promise<StaffCall>) {
     setBusy(id);

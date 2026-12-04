@@ -40,7 +40,19 @@ function formatRemaining(ms: number): string {
  * ao back até ser vinculado. O token do aparelho chega num cookie HttpOnly, que esta tela
  * nunca vê; quando chega, avisa quem a usa (onLinked) para trocar pela tela do PIN.
  */
-export function PairingScreen({ onLinked, inviteFailed = false }: { onLinked: () => void; inviteFailed?: boolean }) {
+export function PairingScreen({
+  onLinked,
+  inviteFailed = false,
+  subtitle = t.subtitle,
+  onCancel,
+}: {
+  onLinked: () => void;
+  inviteFailed?: boolean;
+  /** O app do entregador explica que o gerente vincula como Entregador. */
+  subtitle?: string;
+  /** O app do entregador, vinculando mais um restaurante: volta para a lista. */
+  onCancel?: { label: string; onClick: () => void };
+}) {
   const [outcome, setOutcome] = useState<Outcome>(null);
   // Começa vazio: Date.now() na renderização daria um valor diferente no servidor e no navegador.
   const [now, setNow] = useState<number | null>(null);
@@ -123,7 +135,7 @@ export function PairingScreen({ onLinked, inviteFailed = false }: { onLinked: ()
         <>
           <div className="flex flex-col gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
-            <p className="text-muted-foreground">{t.subtitle}</p>
+            <p className="text-muted-foreground">{subtitle}</p>
           </div>
 
           {inviteFailed && (
@@ -193,9 +205,15 @@ export function PairingScreen({ onLinked, inviteFailed = false }: { onLinked: ()
                 {t.waiting}
               </p>
             )}
-            <Link href="/entrar" className={buttonVariants({ variant: "outline", size: "xl" })}>
-              {t.passwordLogin}
-            </Link>
+            {onCancel ? (
+              <Button variant="outline" size="xl" onClick={onCancel.onClick}>
+                {onCancel.label}
+              </Button>
+            ) : (
+              <Link href="/entrar" className={buttonVariants({ variant: "outline", size: "xl" })}>
+                {t.passwordLogin}
+              </Link>
+            )}
           </div>
         </>
       )}

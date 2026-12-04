@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -35,6 +36,12 @@ class DevicePersistenceAdapter implements DevicePort {
     public void save(Device device) {
         establishmentFilter.enable(device.establishmentId());
         devices.save(DevicePersistenceMapper.toEntity(device));
+    }
+
+    @Override
+    public void markSeen(EstablishmentId establishmentId, DeviceId id, Instant at) {
+        establishmentFilter.enable(establishmentId);
+        devices.markSeen(establishmentId.value(), id.value(), at);
     }
 
     @Override

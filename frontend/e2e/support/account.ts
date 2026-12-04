@@ -60,7 +60,13 @@ export async function apiLogin(request: APIRequestContext, email: string) {
 }
 
 /** Cadastra alguém na equipe pela API e devolve o id. */
-export async function addTeamMember(request: APIRequestContext, token: string, name: string, role: string, pin: string) {
+export async function addTeamMember(
+  request: APIRequestContext,
+  token: string,
+  name: string,
+  role: string,
+  pin: string,
+) {
   const response = await request.post(`${API_URL}/api/v1/team-members`, {
     headers: { Authorization: `Bearer ${token}` },
     data: { name, role, pin },
@@ -75,7 +81,7 @@ export async function linkDeviceByCode(
   token: string,
   code: string,
   name: string,
-  type: "WAITER" | "KITCHEN" | "TV" = "WAITER",
+  type: "WAITER" | "KITCHEN" | "TV" | "COURIER" = "WAITER",
 ) {
   const response = await request.post(`${API_URL}/api/v1/devices`, {
     headers: { Authorization: `Bearer ${token}` },

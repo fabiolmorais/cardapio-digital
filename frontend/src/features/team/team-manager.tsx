@@ -17,12 +17,16 @@ import { assignableRoles, canManageMember, canManageTeam, type Role } from "./te
 const t = messages.team;
 const roleNames = messages.panel.roles;
 
-/** As cores dos papéis (desenho 12.5): dono na cor da marca, gerente azul, garçom neutro, cozinha âmbar. */
+/**
+ * As cores dos papéis (desenho 12.5): dono na cor da marca, gerente azul, garçom neutro, cozinha âmbar,
+ * entregador verde.
+ */
 const roleStyle: Record<Role, string> = {
   OWNER: "bg-primary/15 text-brand-text",
   MANAGER: "bg-sky-400/15 text-sky-300",
   STAFF: "bg-muted text-foreground",
   KITCHEN: "bg-amber-400/15 text-amber-300",
+  COURIER: "bg-emerald-400/15 text-emerald-300",
 };
 
 /** "Agora", "Hoje, 18:02", "Ontem, 23:10" ou "05/11, 14:30", no fuso do restaurante. */

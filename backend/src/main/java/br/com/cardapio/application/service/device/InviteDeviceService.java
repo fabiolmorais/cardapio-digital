@@ -12,6 +12,7 @@ import br.com.cardapio.application.port.out.security.RandomTokenGenerator;
 import br.com.cardapio.domain.device.model.Device;
 import br.com.cardapio.domain.device.model.DevicePairing;
 import br.com.cardapio.domain.device.model.DeviceSecretHash;
+import br.com.cardapio.domain.device.model.DeviceType;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
@@ -31,6 +32,8 @@ public class InviteDeviceService implements InviteDeviceUseCase {
 
     /** A tela do aparelho no front; o convite vai depois do #, que não sai do navegador. */
     static final String PATH = "/aparelho#convite=";
+    /** O celular do entregador abre o app dele (D3.1), que guarda um vínculo por restaurante. */
+    static final String COURIER_PATH = "/entregador#convite=";
 
     private final DevicePairingPort pairings;
     private final DevicePort devices;
@@ -66,7 +69,8 @@ public class InviteDeviceService implements InviteDeviceUseCase {
                 DeviceSecretHash.of(secret), device.id(), now, ttl);
         pairings.save(pairing);
 
-        String url = publicUrl + PATH + pairing.id().value() + "." + secret;
+        String path = device.type() == DeviceType.COURIER ? COURIER_PATH : PATH;
+        String url = publicUrl + path + pairing.id().value() + "." + secret;
         String svg = new String(qrCodes.qrSvg(url), StandardCharsets.UTF_8);
         return new DeviceInvite(DeviceSummary.from(device), url, svg, pairing.expiresAt());
     }

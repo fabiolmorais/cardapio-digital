@@ -64,7 +64,7 @@ export function PanelHome() {
   return <Live role={me.data.establishment.role} />;
 }
 
-type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN";
+type Role = "OWNER" | "MANAGER" | "STAFF" | "KITCHEN" | "COURIER";
 
 function Live({ role }: { role: Role }) {
   const [sector, setSector] = useState<string | null>(null);

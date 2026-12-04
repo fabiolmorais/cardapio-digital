@@ -44,9 +44,9 @@ class TeamPersistenceAdapter implements TeamMemberPort {
     }
 
     @Override
-    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, PageQuery page) {
+    public ResultPage<TeamMember> findPinMembers(EstablishmentId establishmentId, boolean couriers, PageQuery page) {
         establishmentFilter.enable(establishmentId);
-        Page<TeamMemberRow> rows = memberships.findPinMembers(establishmentId.value(),
+        Page<TeamMemberRow> rows = memberships.findPinMembers(establishmentId.value(), couriers,
                 PageRequest.of(page.page(), page.size()));
         return new ResultPage<>(rows.map(AccountPersistenceMapper::toDomain).getContent(),
                 page.page(), page.size(), rows.getTotalElements());

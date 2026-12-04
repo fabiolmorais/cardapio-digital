@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ProblemDetail;
@@ -36,16 +37,18 @@ class AuthController {
     private final PinLoginUseCase pinLogin;
     private final SwitchEstablishmentUseCase switchEstablishment;
     private final RefreshTokenCookie cookie;
+    private final DeviceTokenCookie deviceCookie;
 
     AuthController(LoginUseCase login, RefreshSessionUseCase refreshSession, LogoutUseCase logout,
                    PinLoginUseCase pinLogin, SwitchEstablishmentUseCase switchEstablishment,
-                   RefreshTokenCookie cookie) {
+                   RefreshTokenCookie cookie, DeviceTokenCookie deviceCookie) {
         this.login = login;
         this.refreshSession = refreshSession;
         this.logout = logout;
         this.pinLogin = pinLogin;
         this.switchEstablishment = switchEstablishment;
         this.cookie = cookie;
+        this.deviceCookie = deviceCookie;
     }
 
     @PostMapping("/login")
@@ -59,7 +62,8 @@ class AuthController {
 
     @PostMapping("/pin")
     @Operation(operationId = "pinLogin",
-            summary = "Entra com PIN num aparelho vinculado (cookie device_token); devolve a mesma sessão do login")
+            summary = "Entra com PIN num aparelho vinculado (cookie device_token, ou courier_<id> no app do entregador); "
+                    + "devolve a mesma sessão do login")
     @ApiResponse(responseCode = "200", description = "Login feito")
     @ApiResponse(responseCode = "401", description = "PIN incorreto, ou aparelho não vinculado",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
@@ -70,8 +74,9 @@ class AuthController {
     @ApiResponse(responseCode = "429", description = "Erros demais: PIN bloqueado por alguns minutos",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     ResponseEntity<LoginResponse> pin(
-            @CookieValue(name = DeviceTokenCookie.NAME, required = false) String deviceToken,
+            HttpServletRequest http,
             @Valid @RequestBody PinLoginRequest request) {
+        String deviceToken = deviceCookie.token(http, request.courierDeviceId());
         return withSession(pinLogin.login(request.toCommand(deviceToken)));
     }
 
