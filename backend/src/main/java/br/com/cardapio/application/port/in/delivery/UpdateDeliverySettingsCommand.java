@@ -8,9 +8,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+/**
+ * @param courierAssembles o entregador monta a própria viagem; null mantém como está (quem não manda a opção
+ *                         não a desliga sem querer)
+ */
 public record UpdateDeliverySettingsCommand(EstablishmentId establishmentId, boolean enabled, String pickupAddress,
                                             int prepMinutes, Set<PaymentMethod> payOnPickup, boolean autoAccept,
-                                            boolean payOnPickupKnownOnly, List<DeliveryHours> hours) {
+                                            boolean payOnPickupKnownOnly, Boolean courierAssembles,
+                                            List<DeliveryHours> hours) {
 
     public UpdateDeliverySettingsCommand {
         Objects.requireNonNull(establishmentId);

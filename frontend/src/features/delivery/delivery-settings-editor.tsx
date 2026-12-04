@@ -69,6 +69,7 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
   const [payments, setPayments] = useState<Payment[]>(settings.payOnPickup);
   const [autoAccept, setAutoAccept] = useState(settings.autoAccept);
   const [knownOnly, setKnownOnly] = useState(settings.payOnPickupKnownOnly);
+  const [courierAssembles, setCourierAssembles] = useState(settings.courierAssembles);
   const [rows, setRows] = useState<Row[]>(() => settings.hours.map((h) => ({ ...h, key: nextKey++ })));
   const [notice, setNotice] = useState<string | null>(null);
   const changed = () => setNotice(null);
@@ -82,6 +83,7 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
         payOnPickup: payments,
         autoAccept,
         payOnPickupKnownOnly: knownOnly,
+        courierAssembles,
         hours: rows.map(({ day, opens, closes }) => ({ day, opens, closes })),
       }),
     onSuccess: (saved) => {
@@ -230,6 +232,15 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
             }}
             label={t.pickup.knownOnly}
             description={t.pickup.knownOnlyHint}
+          />
+          <Toggle
+            checked={courierAssembles}
+            onChange={(value) => {
+              changed();
+              setCourierAssembles(value);
+            }}
+            label={t.pickup.courierAssembles}
+            description={t.pickup.courierAssemblesHint}
           />
         </section>
 

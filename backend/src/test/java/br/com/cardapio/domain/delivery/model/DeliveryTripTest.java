@@ -31,7 +31,7 @@ class DeliveryTripTest {
     private final EstablishmentId sakura = EstablishmentId.newId();
     private final UserId marina = UserId.newId();
     private final DeliverySettings settings = new DeliverySettings(DeliverySettingsId.newId(), sakura, true, false,
-            "Rua das Flores, 120", 25, Set.of(PaymentMethod.PIX, PaymentMethod.CASH), false, false, List.of(), NOW);
+            "Rua das Flores, 120", 25, Set.of(PaymentMethod.PIX, PaymentMethod.CASH), false, false, false, List.of(), NOW);
     private final DeliveryArea area = DeliveryArea.defaults(sakura, NOW).update(true,
             new GeoPoint(-23.5505, -46.6333), List.of(new DeliveryFeeBand(5000, Money.ofCents(900))),
             Money.ofCents(3000), Set.of(PaymentMethod.PIX, PaymentMethod.CASH), NOW);

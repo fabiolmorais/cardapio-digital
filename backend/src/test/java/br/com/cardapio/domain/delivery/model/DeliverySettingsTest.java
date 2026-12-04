@@ -129,4 +129,15 @@ class DeliverySettingsTest {
         assertThat(open.withPaused(true, NOW).closedNoteAt(at(MONDAY, "10:00"))).isNull();
         assertThat(with(false, null, Set.of(), List.of()).closedNoteAt(at(MONDAY, "10:00"))).isNull();
     }
+
+    @Test
+    void theCourierAssemblesOnlyWhenTheRestaurantTurnsItOn() {
+        DeliverySettings defaults = DeliverySettings.defaults(SAKURA, NOW);
+        assertThat(defaults.courierAssembles()).isFalse();
+        DeliverySettings on = defaults.update(false, null, 30, Set.of(), false, false, true, List.of(), NOW);
+        assertThat(on.courierAssembles()).isTrue();
+        // A pausa e a tela antiga (sem a opção) não mexem nela.
+        assertThat(on.withPaused(true, NOW).courierAssembles()).isTrue();
+        assertThat(on.update(false, null, 30, Set.of(), false, false, List.of(), NOW).courierAssembles()).isTrue();
+    }
 }

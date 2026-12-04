@@ -476,4 +476,153 @@ class DeliveryOrderFlowTest {
         assertThat(JsonPath.<List<Object>>read(tanukiBoard, "$.trips")).isEmpty();
         assertThat(JsonPath.<List<String>>read(tanukiBoard, "$.couriers[*].name")).containsExactly("Hiro");
     }
+
+    // O app do entregador (RF47, etapa D3.3)
+
+    /** Vincula um celular de entregador ao restaurante e entra com o PIN: devolve o token de acesso. */
+    private String courierLogin(Restaurant r, String memberId) throws Exception {
+        MvcTestResult started = send("POST", null, "/api/v1/device-pairings", "");
+        assertThat(send("POST", r.owner(), "/api/v1/devices", """
+                {"code":"%s","name":"Celular","type":"COURIER"}""".formatted(json(started, "$.code"))))
+                .hasStatus(HttpStatus.CREATED);
+        MvcTestResult claimed = send("POST", null, "/api/v1/device-pairings/" + json(started, "$.id") + "/claim",
+                "{\"secret\":\"%s\"}".formatted(json(started, "$.secret")));
+        String deviceId = json(claimed, "$.device.id");
+        MvcTestResult login = send("POST", null, "/api/v1/auth/pin",
+                "{\"memberId\":\"%s\",\"pin\":\"471203\",\"courierDeviceId\":\"%s\"}".formatted(memberId,
+                        deviceId), claimed.getResponse().getCookie("courier_" + deviceId));
+        assertThat(login).hasStatusOk();
+        return json(login, "$.accessToken");
+    }
+
+    private MvcTestResult courierDeliveries(String token) {
+        return send("GET", token, "/api/v1/courier/deliveries", null);
+    }
+
+    private MvcTestResult courierDelivers(String token, String stop) {
+        return send("POST", token, "/api/v1/courier/stops/" + stop + "/deliver", null);
+    }
+
+    /** Liga (ou desliga) a opção de o entregador montar a viagem, pela tela de configurações. */
+    private void courierAssembles(Restaurant r, boolean on) throws Exception {
+        String current = send("GET", r.owner(), "/api/v1/delivery-settings", null).getResponse()
+                .getContentAsString();
+        assertThat(send("PUT", r.owner(), "/api/v1/delivery-settings",
+                current.replace("\"courierAssembles\":" + !on, "\"courierAssembles\":" + on))).hasStatusOk();
+    }
+
+    @Test
+    void theCourierSeesOnlyHisTripAndDeliversEachStop() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String carlos = teamMember(sakura, "Carlos", "COURIER");
+        String diegoToken = courierLogin(sakura, diego);
+        String carlosToken = courierLogin(sakura, carlos);
+        String ana = readyOrder(sakura, "Ana");
+        String bruno = readyOrder(sakura, "Bruno");
+        assertThat(trip(sakura, diego, bruno, ana)).hasStatus(HttpStatus.CREATED);
+
+        // O Diego vê a viagem dele, com o que precisa na porta.
+        MvcTestResult mine = courierDeliveries(diegoToken);
+        assertThat(mine).hasStatusOk();
+        String body = mine.getResponse().getContentAsString();
+        assertThat(JsonPath.<List<String>>read(body, "$.trip.stops[*].id")).containsExactly(bruno, ana);
+        assertThat(json(mine, "$.trip.stops[0].customerName")).isEqualTo("Bruno");
+        assertThat(json(mine, "$.trip.stops[0].address")).startsWith("Avenida Paulista, 1000");
+        assertThat(json(mine, "$.trip.stops[0].reference")).isEqualTo("Portão azul");
+        assertThat(json(mine, "$.trip.stops[0].customerPhone")).matches("119\\d{8}");
+        assertThat(json(mine, "$.trip.stops[0].latitude")).isNotEqualTo("null");
+        assertThat(json(mine, "$.trip.stops[0].payment")).isEqualTo("PIX");
+        // Dois guiozas (R$ 59,80) mais a taxa da primeira faixa (R$ 5,00).
+        assertThat(json(mine, "$.trip.stops[0].totalCents")).isEqualTo("6480");
+        assertThat(json(mine, "$.canAssemble")).isEqualTo("false");
+        assertThat(JsonPath.<List<Object>>read(body, "$.ready")).isEmpty();
+
+        // O Carlos não vê a viagem do Diego, nem marca a entrega dela.
+        assertThat(json(courierDeliveries(carlosToken), "$.trip")).isEqualTo("null");
+        assertThat(courierDelivers(carlosToken, bruno)).hasStatus(HttpStatus.NOT_FOUND);
+        // As telas do entregador são só do entregador; o painel não é dele.
+        assertThat(courierDeliveries(sakura.owner())).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(send("GET", diegoToken, "/api/v1/delivery-orders", null)).hasStatus(HttpStatus.FORBIDDEN);
+
+        // O Bruno recebe: a parada fica só com a hora.
+        assertThat(courierDelivers(diegoToken, bruno)).hasStatus(HttpStatus.NO_CONTENT);
+        mine = courierDeliveries(diegoToken);
+        assertThat(json(mine, "$.trip.stops[0].status")).isEqualTo("DELIVERED");
+        assertThat(json(mine, "$.trip.stops[0].finishedAt")).isNotEqualTo("null");
+        assertThat(json(mine, "$.trip.stops[0].address")).isEqualTo("null");
+        assertThat(json(mine, "$.trip.stops[0].customerPhone")).isEqualTo("null");
+        assertThat(courierDelivers(diegoToken, bruno)).hasStatus(HttpStatus.CONFLICT);
+        // A comanda fecha com a taxa, como no painel.
+        assertThat(jdbc.queryForObject("SELECT t.status FROM delivery_order d JOIN tab t ON t.id = d.tab_id"
+                + " WHERE d.id = ?::uuid", String.class, bruno)).isEqualTo("CLOSED");
+
+        // A Ana recebe: a viagem termina.
+        assertThat(courierDelivers(diegoToken, ana)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(json(courierDeliveries(diegoToken), "$.trip")).isEqualTo("null");
+        assertThat(JsonPath.<List<Object>>read(deliveryBoard(sakura).getResponse().getContentAsString(), "$.trips"))
+                .isEmpty();
+    }
+
+    @Test
+    void theCourierAssemblesHisTripOnlyWhenTheRestaurantAllows() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String diegoToken = courierLogin(sakura, diego);
+        String ana = readyOrder(sakura, "Ana");
+        String bruno = readyOrder(sakura, "Bruno");
+
+        // Desligado (o padrão): ele não vê os prontos nem monta a viagem.
+        MvcTestResult off = courierDeliveries(diegoToken);
+        assertThat(json(off, "$.canAssemble")).isEqualTo("false");
+        assertThat(JsonPath.<List<Object>>read(off.getResponse().getContentAsString(), "$.ready")).isEmpty();
+        assertThat(send("POST", diegoToken, "/api/v1/courier/trips", "{\"stops\":[\"%s\"]}".formatted(ana)))
+                .hasStatus(HttpStatus.CONFLICT);
+
+        courierAssembles(sakura, true);
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-settings", null), "$.courierAssembles"))
+                .isEqualTo("true");
+        MvcTestResult on = courierDeliveries(diegoToken);
+        assertThat(json(on, "$.canAssemble")).isEqualTo("true");
+        // Do mais antigo ao mais novo.
+        assertThat(JsonPath.<List<String>>read(on.getResponse().getContentAsString(), "$.ready[*].id"))
+                .containsExactly(ana, bruno);
+        assertThat(json(on, "$.ready[0].address")).startsWith("Avenida Paulista, 1000");
+
+        MvcTestResult created = send("POST", diegoToken, "/api/v1/courier/trips",
+                "{\"stops\":[\"%s\"]}".formatted(bruno));
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        MvcTestResult mine = courierDeliveries(diegoToken);
+        assertThat(JsonPath.<List<String>>read(mine.getResponse().getContentAsString(), "$.trip.stops[*].id"))
+                .containsExactly(bruno);
+        assertThat(JsonPath.<List<Object>>read(mine.getResponse().getContentAsString(), "$.ready")).isEmpty();
+        // O painel vê a viagem que ele montou, no nome dele.
+        assertThat(json(deliveryBoard(sakura), "$.trips[0].courierName")).isEqualTo("Diego");
+        // Na rua, ele não sai de novo.
+        assertThat(send("POST", diegoToken, "/api/v1/courier/trips", "{\"stops\":[\"%s\"]}".formatted(ana)))
+                .hasStatus(HttpStatus.CONFLICT);
+        // Salvar as configurações sem o campo não desliga a opção.
+        String saved = send("GET", sakura.owner(), "/api/v1/delivery-settings", null).getResponse().getContentAsString();
+        assertThat(send("PUT", sakura.owner(), "/api/v1/delivery-settings",
+                saved.replace(",\"courierAssembles\":true", ""))).hasStatusOk();
+        assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-settings", null), "$.courierAssembles"))
+                .isEqualTo("true");
+    }
+
+    @Test
+    void theCourierOfAnotherRestaurantSeesAndTouchesNothingHere() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String ana = readyOrder(sakura, "Ana");
+        String bruno = readyOrder(sakura, "Bruno");
+        assertThat(trip(sakura, diego, ana)).hasStatus(HttpStatus.CREATED);
+        Restaurant tanuki = newRestaurant("Tanuki Lámen");
+        courierAssembles(tanuki, true);
+        String hiroToken = courierLogin(tanuki, teamMember(tanuki, "Hiro", "COURIER"));
+
+        MvcTestResult there = courierDeliveries(hiroToken);
+        assertThat(json(there, "$.trip")).isEqualTo("null");
+        assertThat(JsonPath.<List<Object>>read(there.getResponse().getContentAsString(), "$.ready")).isEmpty();
+        assertThat(courierDelivers(hiroToken, ana)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(send("POST", hiroToken, "/api/v1/courier/trips", "{\"stops\":[\"%s\"]}".formatted(bruno)))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(json(deliveryBoard(sakura), "$.orders[?(@.id == '" + bruno + "')].status")).contains("READY");
+    }
 }

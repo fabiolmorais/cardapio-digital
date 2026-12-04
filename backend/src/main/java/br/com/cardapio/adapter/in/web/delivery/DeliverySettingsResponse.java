@@ -20,6 +20,8 @@ record DeliverySettingsResponse(
         @Schema(requiredMode = REQUIRED) List<PaymentMethod> payOnPickup,
         @Schema(requiredMode = REQUIRED) boolean autoAccept,
         @Schema(requiredMode = REQUIRED) boolean payOnPickupKnownOnly,
+        @Schema(requiredMode = REQUIRED, description = "O entregador monta a própria viagem pelo celular")
+        boolean courierAssembles,
         @Schema(requiredMode = REQUIRED) List<DeliverySettingsRequest.Hours> hours
 ) {
 
@@ -28,7 +30,7 @@ record DeliverySettingsResponse(
     static DeliverySettingsResponse from(DeliverySettings s) {
         return new DeliverySettingsResponse(s.enabled(), s.paused(), s.pickupAddress(), s.prepMinutes(),
                 s.payOnPickup().stream().sorted().toList(), s.autoAccept(), s.payOnPickupKnownOnly(),
-                s.hours().stream()
+                s.courierAssembles(), s.hours().stream()
                         .sorted(Comparator.comparing(DeliveryHours::day).thenComparing(DeliveryHours::opens))
                         .map(h -> new DeliverySettingsRequest.Hours(h.day(), h.opens().format(HH_MM),
                                 h.closes().format(HH_MM)))

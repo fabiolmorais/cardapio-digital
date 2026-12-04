@@ -54,7 +54,7 @@ class DeliverySettingsController {
         return DeliverySettingsResponse.from(updateSettings.update(new UpdateDeliverySettingsCommand(
                 AuthenticatedUser.from(jwt).establishmentId(), body.enabled(), body.pickupAddress(),
                 body.prepMinutes(), body.payOnPickup(), body.autoAccept(), body.payOnPickupKnownOnly(),
-                body.hours().stream().map(h -> new DeliveryHours(h.day(), LocalTime.parse(h.opens()),
+                body.courierAssembles(), body.hours().stream().map(h -> new DeliveryHours(h.day(), LocalTime.parse(h.opens()),
                         LocalTime.parse(h.closes()))).toList())));
     }
 }

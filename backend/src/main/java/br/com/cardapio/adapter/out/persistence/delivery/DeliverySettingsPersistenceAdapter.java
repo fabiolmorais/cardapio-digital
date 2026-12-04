@@ -42,7 +42,7 @@ class DeliverySettingsPersistenceAdapter implements DeliverySettingsPort {
                     .toList();
             return new DeliverySettings(new DeliverySettingsId(e.getId()), establishmentId, e.isEnabled(),
                     e.isPaused(), e.getPickupAddress(), e.getPrepMinutes(), pay, e.isAutoAccept(),
-                    e.isPayOnPickupKnownOnly(), week, e.getUpdatedAt());
+                    e.isPayOnPickupKnownOnly(), e.isCourierAssembles(), week, e.getUpdatedAt());
         });
     }
 
@@ -53,7 +53,7 @@ class DeliverySettingsPersistenceAdapter implements DeliverySettingsPort {
         settings.save(new DeliverySettingsJpaEntity(s.id().value(), establishmentId, s.enabled(), s.paused(),
                 s.pickupAddress(), s.prepMinutes(), s.payOnPickup().contains(PaymentMethod.PIX),
                 s.payOnPickup().contains(PaymentMethod.CARD), s.payOnPickup().contains(PaymentMethod.CASH),
-                s.autoAccept(), s.payOnPickupKnownOnly(), s.updatedAt()));
+                s.autoAccept(), s.payOnPickupKnownOnly(), s.courierAssembles(), s.updatedAt()));
         // Os horários são trocados inteiros: a tela manda a semana toda de uma vez.
         hours.deleteAllOf(establishmentId);
         hours.saveAll(s.hours().stream().map(h -> new DeliveryHoursJpaEntity(UUID.randomUUID(), establishmentId,
