@@ -1,6 +1,7 @@
 package br.com.cardapio.domain.delivery.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
+import br.com.cardapio.domain.call.model.PaymentMethod;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
 import br.com.cardapio.domain.shared.model.GeoPoint;
 import br.com.cardapio.domain.shared.model.Money;
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
@@ -25,7 +27,8 @@ class DeliveryAreaTest {
     }
 
     private static DeliveryArea area(boolean delivers, GeoPoint origin, List<DeliveryFeeBand> bands) {
-        return DeliveryArea.defaults(SAKURA, NOW).update(delivers, origin, bands, NOW);
+        return DeliveryArea.defaults(SAKURA, NOW).update(delivers, origin, bands, Money.ZERO,
+                Set.of(PaymentMethod.PIX), NOW);
     }
 
     @Test
@@ -80,10 +83,31 @@ class DeliveryAreaTest {
     @Test
     void movingTheOriginIsNoticed() {
         DeliveryArea before = area(true, ORIGIN, List.of(band(2000, 500)));
-        assertThat(before.update(true, ORIGIN, List.of(band(3000, 600)), NOW).originChangedFrom(before)).isFalse();
-        assertThat(before.update(true, new GeoPoint(-23.56, -46.64), before.bands(), NOW).originChangedFrom(before))
+        assertThat(before.update(true, ORIGIN, List.of(band(3000, 600)), Money.ZERO, Set.of(PaymentMethod.PIX), NOW)
+                .originChangedFrom(before)).isFalse();
+        assertThat(before.update(true, new GeoPoint(-23.56, -46.64), before.bands(), Money.ZERO,
+                Set.of(PaymentMethod.PIX), NOW).originChangedFrom(before))
                 .isTrue();
-        assertThat(DeliveryArea.defaults(SAKURA, NOW).update(true, ORIGIN, before.bands(), NOW)
+        assertThat(DeliveryArea.defaults(SAKURA, NOW).update(true, ORIGIN, before.bands(), Money.ZERO,
+                Set.of(PaymentMethod.PIX), NOW)
                 .originChangedFrom(DeliveryArea.defaults(SAKURA, NOW))).isTrue();
+    }
+
+    @Test
+    void theMinimumAndThePaymentsOnDelivery() {
+        DeliveryArea area = DeliveryArea.defaults(SAKURA, NOW).update(true, ORIGIN, List.of(band(2000, 500)),
+                Money.ofCents(3000), Set.of(PaymentMethod.CASH), NOW);
+        assertThat(area.belowMinimum(Money.ofCents(2990))).isTrue();
+        assertThat(area.belowMinimum(Money.ofCents(3000))).isFalse();
+        assertThat(area.payOnDelivery()).containsExactly(PaymentMethod.CASH);
+        // Um restaurante novo aceita as três, sem mínimo.
+        assertThat(DeliveryArea.defaults(SAKURA, NOW).payOnDelivery()).hasSize(3);
+        assertThat(DeliveryArea.defaults(SAKURA, NOW).minimumOrder()).isEqualTo(Money.ZERO);
+        assertThatThrownBy(() -> DeliveryArea.defaults(SAKURA, NOW).update(true, ORIGIN, List.of(band(2000, 500)),
+                Money.ZERO, Set.of(), NOW))
+                .isInstanceOf(InvalidValueException.class).hasMessageContaining("forma de pagamento na entrega");
+        assertThatThrownBy(() -> DeliveryArea.defaults(SAKURA, NOW).update(false, null, List.of(),
+                Money.ofCents(100_001), Set.of(), NOW))
+                .isInstanceOf(InvalidValueException.class).hasMessageContaining("pedido mínimo");
     }
 }

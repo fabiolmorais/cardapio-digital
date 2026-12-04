@@ -44,7 +44,8 @@ public class ManageDeliveryAreaService implements ManageDeliveryAreaUseCase {
         Instant now = clock.instant();
         DeliveryArea current = areas.find(command.establishmentId())
                 .orElseGet(() -> DeliveryArea.defaults(command.establishmentId(), now));
-        DeliveryArea updated = current.update(command.delivers(), command.origin(), command.bands(), now);
+        DeliveryArea updated = current.update(command.delivers(), command.origin(), command.bands(),
+                command.minimumOrder(), command.payOnDelivery(), now);
         areas.save(updated);
         if (updated.originChangedFrom(current)) {
             addresses.clearRouteDistances(command.establishmentId());

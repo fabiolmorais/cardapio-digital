@@ -1028,7 +1028,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Envia o pedido de retirada (o restaurante aceita depois) */
+        /** Envia o pedido de entrega ou de retirada (o restaurante aceita depois) */
         post: operations["placeDeliveryOrder"];
         delete?: never;
         options?: never;
@@ -4222,6 +4222,14 @@ export interface components {
             origin?: components["schemas"]["GeoPoint"];
             /** @description As faixas pela distância da rota; fora da última, não entrega */
             bands: components["schemas"]["DeliveryFeeBand"][];
+            /**
+             * Format: int64
+             * @description O valor mínimo dos itens para entregar, em centavos (0, sem mínimo); a retirada não tem
+             * @example 3000
+             */
+            minimumOrderCents: number;
+            /** @description As formas de pagamento aceitas na entrega; pelo menos uma para entregar */
+            payOnDelivery: ("PIX" | "CARD" | "CASH")[];
         };
         DeliveryFeeBand: {
             /**
@@ -4967,11 +4975,21 @@ export interface components {
             /** @example 391827 */
             code: string;
         };
-        /** @description A sacola: os itens, como no pedido da mesa, e o pagamento */
+        /** @description A sacola: entrega ou retirada, os itens (como no pedido da mesa) e o pagamento */
         PlaceDeliveryOrderRequest: {
+            /**
+             * @description Entregar no endereço ou retirar no balcão
+             * @enum {string}
+             */
+            kind: "PICKUP" | "DELIVERY";
+            /**
+             * Format: uuid
+             * @description O endereço salvo da entrega; obrigatório na entrega
+             */
+            addressId?: string;
             items: components["schemas"]["PlaceOrderLine"][];
             /**
-             * @description Como vai pagar na retirada
+             * @description Como vai pagar na entrega ou na retirada
              * @enum {string}
              */
             payment: "PIX" | "CARD" | "CASH";
@@ -7228,6 +7246,14 @@ export interface components {
             whatsapp: boolean;
             /** @description O restaurante entrega, além da retirada */
             delivers: boolean;
+            /**
+             * Format: int64
+             * @description O valor mínimo dos itens para entregar, em centavos; 0 sem mínimo
+             * @example 3000
+             */
+            minimumOrderCents: number;
+            /** @description As formas de pagamento aceitas na entrega */
+            payOnDelivery: ("PIX" | "CARD" | "CASH")[];
         };
         /** @description O que o CEP traz; rua e bairro vêm vazios no CEP de cidade inteira */
         PostalCodeAddress: {
@@ -7289,11 +7315,27 @@ export interface components {
             readyBy?: string;
             /** @description Onde buscar, na retirada */
             pickupAddress?: string;
+            /**
+             * @description Para onde entregar, na entrega
+             * @example Rua de Teste 100, 1000, apto 31 - Centro, São Paulo/SP
+             */
+            deliveryAddress?: string;
+            /** @description O ponto de referência da entrega */
+            addressReference?: string;
             /** @enum {string} */
             payment: "PIX" | "CARD" | "CASH";
             /** Format: int64 */
             changeForCents?: number;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description A taxa de entrega; 0 na retirada
+             * @example 700
+             */
+            deliveryFeeCents: number;
+            /**
+             * Format: int64
+             * @description O que o cliente paga: os itens mais a taxa
+             */
             totalCents: number;
             items: components["schemas"]["DeliveryOrderItem"][];
         };
@@ -7699,6 +7741,19 @@ export interface components {
              */
             prepMinutes: number;
         };
+        /** @description A cópia do endereço da entrega, de quando o pedido chegou */
+        DeliveryBoardDestination: {
+            /** @example Rua de Teste 100, 1000, apto 31 - Centro, São Paulo/SP */
+            address: string;
+            /** @example portão azul */
+            reference?: string;
+            /**
+             * Format: int32
+             * @description A distância pela rota, em metros
+             * @example 2300
+             */
+            distanceMeters: number;
+        };
         DeliveryBoardItem: {
             /**
              * Format: int32
@@ -7773,7 +7828,16 @@ export interface components {
             changeForCents?: number;
             /**
              * Format: int64
-             * @example 6680
+             * @description A taxa de entrega; 0 na retirada
+             * @example 700
+             */
+            deliveryFeeCents: number;
+            /** @description Para onde entregar; null na retirada */
+            destination?: components["schemas"]["DeliveryBoardDestination"];
+            /**
+             * Format: int64
+             * @description O que cobrar: os itens mais a taxa
+             * @example 7380
              */
             totalCents: number;
             items: components["schemas"]["DeliveryBoardItem"][];
@@ -9385,7 +9449,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeliveryArea"];
                 };
             };
-            /** @description Entregar sem o ponto ou sem faixa, faixas repetidas */
+            /** @description Entregar sem o ponto, sem faixa ou sem forma de pagamento; faixas repetidas */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11207,6 +11271,15 @@ export interface operations {
                     "application/json": components["schemas"]["PlacedDeliveryOrder"];
                 };
             };
+            /** @description O endereço não é deste cliente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             /** @description Um item esgotou, saiu do cardápio ou é só do salão */
             409: {
                 headers: {
@@ -11216,7 +11289,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Fechado agora, celular não confirmado ou pagamento não aceito */
+            /** @description Fechado agora, celular não confirmado, pagamento não aceito, abaixo do pedido mínimo, fora da área ou o pino vencido */
             422: {
                 headers: {
                     [name: string]: unknown;

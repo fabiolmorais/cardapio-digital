@@ -46,7 +46,7 @@ class DeliveryAreaFlowTest {
     private static final double LON = -46.6333;
     /** Duas faixas: até 2 km, R$ 5; até 5 km, R$ 9. */
     private static final String AREA = """
-            {"delivers":true,"origin":{"latitude":%s,"longitude":%s},
+            {"delivers":true,"minimumOrderCents":0,"payOnDelivery":["PIX","CASH"],"origin":{"latitude":%s,"longitude":%s},
              "bands":[{"upToMeters":5000,"feeCents":900},{"upToMeters":2000,"feeCents":500}]}
             """.formatted(LAT, LON);
     private static final String LINES = """
@@ -197,20 +197,26 @@ class DeliveryAreaFlowTest {
     @Test
     void anInvalidAreaIsRefusedWithTheReason() throws Exception {
         MvcTestResult noOrigin = send("PUT", sakura.owner(), "/api/v1/delivery-settings/area",
-                "{\"delivers\":true,\"bands\":[{\"upToMeters\":2000,\"feeCents\":500}]}");
+                "{\"delivers\":true,\"minimumOrderCents\":0,\"payOnDelivery\":[\"PIX\"],\"bands\":[{\"upToMeters\":2000,\"feeCents\":500}]}");
         assertThat(noOrigin).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(json(noOrigin, "$.detail")).contains("de onde o motoboy sai");
         MvcTestResult noBand = send("PUT", sakura.owner(), "/api/v1/delivery-settings/area",
-                "{\"delivers\":true,\"origin\":{\"latitude\":-23.5,\"longitude\":-46.6},\"bands\":[]}");
+                "{\"delivers\":true,\"minimumOrderCents\":0,\"payOnDelivery\":[\"PIX\"],\"origin\":{\"latitude\":-23.5,\"longitude\":-46.6},\"bands\":[]}");
         assertThat(json(noBand, "$.detail")).contains("pelo menos uma faixa");
         MvcTestResult repeated = send("PUT", sakura.owner(), "/api/v1/delivery-settings/area", """
-                {"delivers":false,"bands":[{"upToMeters":2000,"feeCents":500},{"upToMeters":2000,"feeCents":700}]}""");
+                {"delivers":false,"minimumOrderCents":0,"payOnDelivery":["PIX","CASH"],"bands":[{"upToMeters":2000,"feeCents":500},{"upToMeters":2000,"feeCents":700}]}""");
         assertThat(json(repeated, "$.detail")).contains("mesma distância");
+        MvcTestResult noPayment = send("PUT", sakura.owner(), "/api/v1/delivery-settings/area", AREA
+                .replace("\"payOnDelivery\":[\"PIX\",\"CASH\"]", "\"payOnDelivery\":[]"));
+        assertThat(json(noPayment, "$.detail")).contains("forma de pagamento na entrega");
         assertThat(send("PUT", sakura.owner(), "/api/v1/delivery-settings/area",
-                "{\"delivers\":false,\"bands\":[{\"upToMeters\":60000,\"feeCents\":500}]}"))
+                AREA.replace("\"minimumOrderCents\":0", "\"minimumOrderCents\":100001")))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(send("PUT", sakura.owner(), "/api/v1/delivery-settings/area",
-                "{\"delivers\":false,\"origin\":{\"latitude\":95,\"longitude\":0},\"bands\":[]}"))
+                "{\"delivers\":false,\"minimumOrderCents\":0,\"payOnDelivery\":[\"PIX\"],\"bands\":[{\"upToMeters\":60000,\"feeCents\":500}]}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send("PUT", sakura.owner(), "/api/v1/delivery-settings/area",
+                "{\"delivers\":false,\"minimumOrderCents\":0,\"payOnDelivery\":[\"PIX\"],\"origin\":{\"latitude\":95,\"longitude\":0},\"bands\":[]}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 

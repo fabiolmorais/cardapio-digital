@@ -44,8 +44,22 @@ record DeliveryBoardResponse(
             int prepMinutes,
             @Schema(requiredMode = REQUIRED) PaymentMethod payment,
             @Schema(example = "10000") Long changeForCents,
-            @Schema(requiredMode = REQUIRED, example = "6680") long totalCents,
+            @Schema(requiredMode = REQUIRED, description = "A taxa de entrega; 0 na retirada", example = "700")
+            long deliveryFeeCents,
+            @Schema(description = "Para onde entregar; null na retirada") Destination destination,
+            @Schema(requiredMode = REQUIRED, description = "O que cobrar: os itens mais a taxa", example = "7380")
+            long totalCents,
             @Schema(requiredMode = REQUIRED) List<Item> items
+    ) {
+    }
+
+    @Schema(name = "DeliveryBoardDestination", description = "A cópia do endereço da entrega, de quando o pedido chegou")
+    record Destination(
+            @Schema(requiredMode = REQUIRED, example = "Rua de Teste 100, 1000, apto 31 - Centro, São Paulo/SP")
+            String address,
+            @Schema(example = "portão azul") String reference,
+            @Schema(requiredMode = REQUIRED, description = "A distância pela rota, em metros", example = "2300")
+            int distanceMeters
     ) {
     }
 
@@ -64,6 +78,8 @@ record DeliveryBoardResponse(
         return new DeliveryBoardResponse(board.orders().stream().map(o -> new Order(o.id().value(), o.number(),
                 o.kind(), o.status(), o.customerName(), o.customerPhone(), o.finishedOrders(), o.placedAt(),
                 o.acceptedAt(), o.readyBy(), o.readyAt(), o.prepMinutes(), o.payment(), o.changeForCents(),
+                o.deliveryFeeCents(), o.destination() == null ? null : new Destination(o.destination().address(),
+                        o.destination().reference(), o.destination().distanceMeters()),
                 o.totalCents(), o.items().stream().map(i -> new Item(i.quantity(), i.name(),
                         ChoicesResponse.from(i.choices()), i.note(), i.unitPriceCents(), i.status())).toList()))
                 .toList(), board.placedToday(), board.enabled(), board.open(), board.paused(), board.prepMinutes());

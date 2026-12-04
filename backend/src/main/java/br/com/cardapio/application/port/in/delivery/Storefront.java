@@ -6,6 +6,7 @@ import br.com.cardapio.domain.brand.model.LogoVariant;
 import br.com.cardapio.domain.brand.model.Theme;
 import br.com.cardapio.domain.call.model.PaymentMethod;
 import br.com.cardapio.domain.menu.model.ProductId;
+import br.com.cardapio.domain.shared.model.Money;
 
 import java.time.LocalTime;
 import java.util.Map;
@@ -23,6 +24,8 @@ import java.util.Set;
  * @param onlyInHouse          os produtos do cardápio que não vão no delivery ("Só no salão")
  * @param whatsapp             o restaurante conectou o WhatsApp: dá para "Confirmar pelo WhatsApp"
  * @param delivers             o restaurante entrega, além da retirada (marcou o ponto de saída e as faixas)
+ * @param minimumOrder         o valor mínimo dos itens para entregar; zero sem mínimo
+ * @param payOnDelivery        as formas de pagamento aceitas na entrega
  */
 public record Storefront(
         String establishmentName,
@@ -39,12 +42,15 @@ public record Storefront(
         PublicMenu menu,
         Set<ProductId> onlyInHouse,
         boolean whatsapp,
-        boolean delivers
+        boolean delivers,
+        Money minimumOrder,
+        Set<PaymentMethod> payOnDelivery
 ) {
 
     public Storefront {
         logoUrls = Map.copyOf(logoUrls);
         payOnPickup = Set.copyOf(payOnPickup);
         onlyInHouse = Set.copyOf(onlyInHouse);
+        payOnDelivery = Set.copyOf(payOnDelivery);
     }
 }

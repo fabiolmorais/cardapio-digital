@@ -14,17 +14,19 @@ export const metadata: Metadata = {
 };
 
 /** "Onde entregar?": os endereços salvos, com a taxa, e o novo endereço com o pino no mapa. */
-export default function StorefrontAddressPage({ params }: PageProps<"/d/[slug]/endereco">) {
+export default function StorefrontAddressPage({ params, searchParams }: PageProps<"/d/[slug]/endereco">) {
   return (
     <Suspense fallback={<p className="p-6 text-muted-foreground">{t.loading}</p>}>
-      <Address params={params} />
+      <Address params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Address({ params }: Pick<PageProps<"/d/[slug]/endereco">, "params">) {
+async function Address({ params, searchParams }: PageProps<"/d/[slug]/endereco">) {
   await connection();
   const { slug } = await params;
+  // Vindo da sacola (?depois=sacola), o endereço confirmado volta para ela já escolhido.
+  const backToBag = (await searchParams).depois === "sacola";
   const store = await getStorefront(slug);
   if (!store) {
     return (
@@ -35,7 +37,7 @@ async function Address({ params }: Pick<PageProps<"/d/[slug]/endereco">, "params
   }
   return (
     <StorefrontShell theme={store.brand.theme} primary={store.brand.primary} accent={store.brand.accent}>
-      <AddressView slug={slug} storefront={store} />
+      <AddressView slug={slug} storefront={store} backToBag={backToBag} />
     </StorefrontShell>
   );
 }

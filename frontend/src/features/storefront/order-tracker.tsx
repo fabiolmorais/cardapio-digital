@@ -11,8 +11,9 @@ import { fetchDeliveryOrder, type DeliveryOrder } from "./storefront-api";
 
 const t = deliveryPage.order;
 
-/** O caminho da retirada; o do delivery (saiu para entrega) chega com a entrega, na D2. */
+/** O caminho da retirada e o da entrega (o "saiu" e o "entregue" chegam com o painel, na D2.3). */
 const PICKUP_STEPS = ["RECEIVED", "ACCEPTED", "READY", "PICKED_UP"] as const;
+const DELIVERY_STEPS = ["RECEIVED", "ACCEPTED", "READY", "OUT_FOR_DELIVERY", "DELIVERED"] as const;
 /** De quanto em quanto tempo a página pergunta de novo, até o pedido terminar. */
 const POLL_MS = 20_000;
 
@@ -20,7 +21,7 @@ const time = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: 
 
 /**
  * A página do pedido (/p/{token}, desenho "Delivery · Acompanhar"): os passos, a previsão, onde
- * retirar, os itens e o total. Até o tempo real do painel (D1.3), ela pergunta de novo a cada 20 s,
+ * retirar ou entregar, os itens, a taxa de entrega e o total. Até o tempo real do painel (D1.3), ela pergunta de novo a cada 20 s,
  * e para quando o pedido termina (retirado, recusado ou cancelado).
  */
 export function OrderTracker({ token, initial }: { token: string; initial: DeliveryOrder }) {
@@ -38,7 +39,11 @@ export function OrderTracker({ token, initial }: { token: string; initial: Deliv
   }, [token, finished]);
 
   const stopped = order.status === "REFUSED" || order.status === "CANCELED";
-  const current = PICKUP_STEPS.indexOf(order.status as (typeof PICKUP_STEPS)[number]);
+  const delivery = order.kind === "DELIVERY";
+  const steps: readonly string[] = delivery ? DELIVERY_STEPS : PICKUP_STEPS;
+  const labels = delivery ? t.deliverySteps : t.steps;
+  const current = steps.indexOf(order.status);
+  const headline = delivery && order.status === "READY" ? t.headline.READY_DELIVERY : t.headline[order.status];
 
   return (
     <>
@@ -50,15 +55,19 @@ export function OrderTracker({ token, initial }: { token: string; initial: Deliv
       </header>
 
       <section role="status" aria-live="polite" className="flex flex-col gap-2">
-        <p className="text-xl font-semibold">{t.headline[order.status]}</p>
-        {order.readyBy && !finished && <p className="text-(--mesa-muted)">{t.readyBy(time(order.readyBy))}</p>}
+        <p className="text-xl font-semibold">{headline}</p>
+        {order.readyBy && !finished && order.status !== "OUT_FOR_DELIVERY" && (
+          <p className="text-(--mesa-muted)">
+            {delivery ? t.readyByDelivery(time(order.readyBy)) : t.readyBy(time(order.readyBy))}
+          </p>
+        )}
       </section>
 
       {stopped ? (
         order.refusalReason && <MesaNotice tone="danger">{t.refusedReason(order.refusalReason)}</MesaNotice>
       ) : (
         <ol className="flex flex-col gap-0 rounded-3xl border border-(--mesa-stroke) bg-(--mesa-glass) p-4.5">
-          {PICKUP_STEPS.map((step, index) => {
+          {steps.map((step, index) => {
             const done = index <= current;
             return (
               <li
@@ -78,14 +87,32 @@ export function OrderTracker({ token, initial }: { token: string; initial: Deliv
                     <span aria-hidden>{index + 1}</span>
                   )}
                 </span>
-                <span className={cn(done ? "font-semibold" : "text-(--mesa-muted)")}>{t.steps[step]}</span>
+                <span className={cn(done ? "font-semibold" : "text-(--mesa-muted)")}>{labels[step]}</span>
               </li>
             );
           })}
         </ol>
       )}
 
-      {order.pickupAddress && !stopped && (
+      {delivery && order.deliveryAddress && !stopped && (
+        <section className="flex flex-col gap-2 rounded-3xl border border-(--mesa-stroke) bg-(--mesa-glass) p-4.5">
+          <h2 className="font-semibold">{t.whereDelivery}</h2>
+          <p className="flex items-start gap-2 text-sm text-(--mesa-muted)">
+            <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-(--brand-text)" />
+            <span>
+              {order.deliveryAddress}
+              {order.addressReference && (
+                <>
+                  <br />
+                  {t.reference(order.addressReference)}
+                </>
+              )}
+            </span>
+          </p>
+        </section>
+      )}
+
+      {!delivery && order.pickupAddress && !stopped && (
         <section className="flex flex-col gap-2 rounded-3xl border border-(--mesa-stroke) bg-(--mesa-glass) p-4.5">
           <h2 className="font-semibold">{t.where}</h2>
           <p className="flex items-start gap-2 text-sm text-(--mesa-muted)">
@@ -112,12 +139,24 @@ export function OrderTracker({ token, initial }: { token: string; initial: Deliv
             </li>
           ))}
         </ul>
+        {delivery && (
+          <dl className="flex flex-col gap-1 border-t border-(--mesa-stroke) pt-3 text-sm text-(--mesa-muted)">
+            <div className="flex justify-between">
+              <dt>{t.subtotal}</dt>
+              <dd>{formatCents(order.totalCents - order.deliveryFeeCents)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>{t.deliveryFee}</dt>
+              <dd>{order.deliveryFeeCents > 0 ? formatCents(order.deliveryFeeCents) : t.free}</dd>
+            </div>
+          </dl>
+        )}
         <div className="flex items-baseline justify-between border-t border-(--mesa-stroke) pt-3">
           <span className="font-semibold">{t.total}</span>
           <span className="text-2xl font-bold">{formatCents(order.totalCents)}</span>
         </div>
         <p className="text-sm text-(--mesa-muted)">
-          {t.payment(deliveryPage.bag.payment[order.payment])}
+          {(delivery ? t.paymentDelivery : t.payment)(deliveryPage.bag.payment[order.payment])}
           {order.changeForCents != null && ` · ${t.change(formatCents(order.changeForCents))}`}
         </p>
       </section>

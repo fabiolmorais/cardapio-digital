@@ -2,8 +2,10 @@ package br.com.cardapio.domain.delivery.model;
 
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.call.model.PaymentMethod;
+import br.com.cardapio.domain.customer.model.CustomerAddressId;
 import br.com.cardapio.domain.customer.model.CustomerId;
 import br.com.cardapio.domain.account.model.UserId;
+import br.com.cardapio.domain.delivery.exception.BelowMinimumOrderException;
 import br.com.cardapio.domain.delivery.exception.DeliveryOrderStateException;
 import br.com.cardapio.domain.delivery.exception.PaymentNotAcceptedException;
 import br.com.cardapio.domain.menu.model.MenuCategoryId;
@@ -14,6 +16,7 @@ import br.com.cardapio.domain.order.model.OrderItem;
 import br.com.cardapio.domain.order.model.OrderLine;
 import br.com.cardapio.domain.order.model.TabId;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
+import br.com.cardapio.domain.shared.model.GeoPoint;
 import br.com.cardapio.domain.shared.model.Money;
 import org.junit.jupiter.api.Test;
 
@@ -134,5 +137,44 @@ class DeliveryOrderTest {
         // Tudo cancelado não é "pronto".
         assertThat(DeliveryOrder.kitchenDone(List.of(first.cancelByStaff(kenji, "Acabou", 1, LATER).canceled())))
                 .isFalse();
+    }
+
+    private final DeliveryArea area = DeliveryArea.defaults(sakura, NOW).update(true,
+            new GeoPoint(-23.5505, -46.6333), List.of(new DeliveryFeeBand(5000, Money.ofCents(900))),
+            Money.ofCents(3000), Set.of(PaymentMethod.PIX, PaymentMethod.CASH), NOW);
+    private final DeliveryDestination destination = new DeliveryDestination(CustomerAddressId.newId(),
+            "Avenida Paulista, 1000 - Bela Vista, São Paulo/SP", " ", new GeoPoint(-23.53, -46.63), 2891);
+
+    private DeliveryOrder delivery(long itemsCents, PaymentMethod payment, Money changeFor) {
+        return DeliveryOrder.placeDelivery(sakura, TabId.newId(), OrderId.newId(), CustomerId.newId(), "token",
+                payment, changeFor, Money.ofCents(itemsCents), Money.ofCents(900), destination, settings, area, NOW);
+    }
+
+    @Test
+    void theDeliveryCarriesTheAddressAndTheFee() {
+        DeliveryOrder order = delivery(5980, PaymentMethod.PIX, null);
+        assertThat(order.kind()).isEqualTo(DeliveryKind.DELIVERY);
+        assertThat(order.deliveryFee()).isEqualTo(Money.ofCents(900));
+        assertThat(order.destination().distanceMeters()).isEqualTo(2891);
+        // A referência em branco vira nenhuma.
+        assertThat(order.destination().reference()).isNull();
+        // O aceite mantém a cópia do endereço e a taxa.
+        assertThat(order.accept(30, NOW).destination()).isEqualTo(destination);
+        assertThat(order.accept(30, NOW).deliveryFee()).isEqualTo(Money.ofCents(900));
+    }
+
+    @Test
+    void theDeliveryNeedsTheMinimumAndAPaymentOnDelivery() {
+        assertThatThrownBy(() -> delivery(2990, PaymentMethod.PIX, null))
+                .isInstanceOf(BelowMinimumOrderException.class).hasMessageContaining("R$ 30,00");
+        assertThatThrownBy(() -> delivery(5980, PaymentMethod.CARD, null))
+                .isInstanceOf(PaymentNotAcceptedException.class).hasMessageContaining("na entrega");
+        // O troco é sobre os itens mais a taxa (R$ 68,80).
+        assertThatThrownBy(() -> delivery(5980, PaymentMethod.CASH, Money.ofCents(6880)))
+                .isInstanceOf(PaymentNotAcceptedException.class);
+        assertThat(delivery(5980, PaymentMethod.CASH, Money.ofCents(7000)).changeFor()).isEqualTo(Money.ofCents(7000));
+        // Pedido de entrega não fecha como retirada.
+        assertThatThrownBy(() -> delivery(5980, PaymentMethod.PIX, null).accept(30, NOW).markReady(NOW).pickUp(NOW))
+                .isInstanceOf(DeliveryOrderStateException.class);
     }
 }

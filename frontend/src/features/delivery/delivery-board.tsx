@@ -10,7 +10,7 @@ import { SoundTag } from "@/features/live/sound-tag";
 import { ItemChoicesText } from "@/features/orders/item-choices";
 import { clock } from "@/features/tabs/open-tabs";
 import { useRequiredSession } from "@/lib/auth/use-required-session";
-import { formatCents } from "@/lib/format";
+import { formatCents, formatDistance } from "@/lib/format";
 import { formatPhone } from "@/lib/masks";
 import { messages } from "@/messages/pt-BR";
 import { cn } from "cn";
@@ -249,6 +249,32 @@ function Row({ children, strong }: { children: React.ReactNode; strong?: boolean
   );
 }
 
+/** Para onde entregar: a cópia do endereço do pedido, a referência e a distância pela rota. */
+function Destination({ order }: { order: DeliveryBoardOrder }) {
+  const to = order.destination;
+  if (!to) return null;
+  return (
+    <p className="flex flex-col gap-0.5 rounded-xl bg-muted px-3 py-2 text-[13px]">
+      <span className="text-muted-foreground">{t.destination(formatDistance(to.distanceMeters))}</span>
+      <span className="font-medium">{to.address}</span>
+      {to.reference && <span className="text-muted-foreground">{t.reference(to.reference)}</span>}
+    </p>
+  );
+}
+
+/** A taxa de entrega, no pedido de entrega. */
+function FeeRow({ order }: { order: DeliveryBoardOrder }) {
+  if (order.kind !== "DELIVERY") return null;
+  return (
+    <Row>
+      <span className="text-muted-foreground">{t.deliveryFee}</span>
+      <span className="font-mono tabular-nums">
+        {order.deliveryFeeCents > 0 ? formatCents(order.deliveryFeeCents) : t.free}
+      </span>
+    </Row>
+  );
+}
+
 function NewOrder({
   order,
   now,
@@ -292,11 +318,13 @@ function NewOrder({
             <span className="font-mono tabular-nums">{formatCents(item.unitPriceCents * item.quantity)}</span>
           </Row>
         ))}
+        <FeeRow order={order} />
         <Row strong>
           <span>{paymentText(order)}</span>
           <span className="font-mono tabular-nums">{formatCents(order.totalCents)}</span>
         </Row>
       </div>
+      <Destination order={order} />
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] text-muted-foreground">{t.prepLabel}</span>
         <div role="group" aria-label={t.prepLabel} className="flex flex-wrap gap-1.5">
@@ -344,6 +372,7 @@ function CookingOrder({ order }: { order: DeliveryBoardOrder }) {
         detail={t.progress(order.readyBy ? clock(order.readyBy) : "—", done, items.length)}
         side={<Badge tone={cooking ? "warn" : "neutral"}>{cooking ? t.kitchen.cooking : t.kitchen.queued}</Badge>}
       />
+      <Destination order={order} />
       <Row>
         <span>{paymentText(order)}</span>
         <span className="font-mono tabular-nums">{formatCents(order.totalCents)}</span>
@@ -367,6 +396,7 @@ function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
         detail={order.readyAt ? t.waitingSince(clock(order.readyAt)) : ""}
         side={<Badge tone={out ? "neutral" : "info"}>{out ? t.kitchen.out : t.kitchen.ready}</Badge>}
       />
+      <Destination order={order} />
       <Row strong>
         <span>{t.receive(paymentText(order))}</span>
         <span className="font-mono tabular-nums">{formatCents(order.totalCents)}</span>

@@ -18,8 +18,8 @@ test("o dono liga o delivery com a retirada, os horários e as formas de pagamen
   await expect(page.getByRole("alert").filter({ hasText: "endereço de retirada" })).toBeVisible();
 
   await page.getByLabel("Endereço de retirada").fill("Rua das Flores, 120 · Centro");
-  await page.getByRole("checkbox", { name: "Dinheiro" }).uncheck();
-  await page.getByRole("switch", { name: /Pagar na retirada só quem já pediu/ }).check();
+  await page.getByRole("region", { name: "Retirada" }).getByRole("checkbox", { name: "Dinheiro" }).uncheck();
+  await page.getByRole("switch", { name: /Pagar na entrega ou na retirada só quem já pediu/ }).check();
 
   // Dois horários: sexta passando da meia-noite e o almoço de domingo.
   await page.getByRole("button", { name: "Adicionar horário" }).click();
@@ -41,9 +41,13 @@ test("o dono liga o delivery com a retirada, os horários e as formas de pagamen
   await page.reload();
   await expect(page.getByRole("switch", { name: /Delivery ligado/ })).toBeChecked();
   await expect(page.getByLabel("Endereço de retirada")).toHaveValue("Rua das Flores, 120 · Centro");
-  await expect(page.getByRole("checkbox", { name: "Dinheiro" })).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Pix do restaurante" })).toBeChecked();
-  await expect(page.getByRole("switch", { name: /Pagar na retirada só quem já pediu/ })).toBeChecked();
+  await expect(
+    page.getByRole("region", { name: "Retirada" }).getByRole("checkbox", { name: "Dinheiro" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("region", { name: "Retirada" }).getByRole("checkbox", { name: "Pix do restaurante" }),
+  ).toBeChecked();
+  await expect(page.getByRole("switch", { name: /Pagar na entrega ou na retirada só quem já pediu/ })).toBeChecked();
   await expect(hours.getByLabel("Fecha").first()).toHaveValue("00:30");
   await expect(hours.getByLabel("Abre").nth(1)).toHaveValue("11:30");
 

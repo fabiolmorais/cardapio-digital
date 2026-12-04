@@ -31,7 +31,12 @@ record StorefrontResponse(
         @Schema(requiredMode = REQUIRED, description = "O restaurante conectou o WhatsApp: dá para confirmar o celular por ele")
         boolean whatsapp,
         @Schema(requiredMode = REQUIRED, description = "O restaurante entrega, além da retirada")
-        boolean delivers
+        boolean delivers,
+        @Schema(requiredMode = REQUIRED, description = "O valor mínimo dos itens para entregar, em centavos; 0 sem mínimo",
+                example = "3000")
+        long minimumOrderCents,
+        @Schema(requiredMode = REQUIRED, description = "As formas de pagamento aceitas na entrega")
+        List<PaymentMethod> payOnDelivery
 ) {
 
     private static final DateTimeFormatter HH_MM = DateTimeFormatter.ofPattern("HH:mm");
@@ -42,6 +47,7 @@ record StorefrontResponse(
                 s.closesAt() == null ? null : s.closesAt().format(HH_MM), s.pickupAddress(), s.prepMinutes(),
                 s.payOnPickup().stream().sorted().toList(), s.payOnPickupKnownOnly(),
                 PublicMenuResponse.from(s.menu()),
-                s.onlyInHouse().stream().map(id -> id.value()).sorted().toList(), s.whatsapp(), s.delivers());
+                s.onlyInHouse().stream().map(id -> id.value()).sorted().toList(), s.whatsapp(), s.delivers(),
+                s.minimumOrder().cents(), s.payOnDelivery().stream().sorted().toList());
     }
 }

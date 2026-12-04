@@ -16,7 +16,11 @@ import java.util.List;
  *
  * @param readyBy        a previsão de ficar pronto, depois do aceite; null antes
  * @param pickupAddress  onde buscar, na retirada
- * @param changeForCents para quanto levar troco; null sem troco
+ * @param deliveryAddress   para onde entregar, na entrega ("Rua, nº, complemento - Bairro, Cidade/UF")
+ * @param addressReference  o ponto de referência da entrega; null sem
+ * @param changeForCents    para quanto levar troco; null sem troco
+ * @param deliveryFeeCents  a taxa de entrega; zero na retirada
+ * @param totalCents        o que o cliente paga: os itens de agora mais a taxa
  */
 public record DeliveryOrderView(
         String establishmentName,
@@ -33,8 +37,11 @@ public record DeliveryOrderView(
         String refusalReason,
         Instant readyBy,
         String pickupAddress,
+        String deliveryAddress,
+        String addressReference,
         PaymentMethod payment,
         Long changeForCents,
+        long deliveryFeeCents,
         long totalCents,
         List<Item> items
 ) {

@@ -150,7 +150,7 @@ class DeliveryStorefrontFlowTest {
 
     private String order(UUID product, int quantity, String payment, String extra) {
         return """
-                {"items":[{"productId":"%s","quantity":%d,"note":"sem cebolinha"}],"payment":"%s"%s}
+                {"kind":"PICKUP","items":[{"productId":"%s","quantity":%d,"note":"sem cebolinha"}],"payment":"%s"%s}
                 """.formatted(product, quantity, payment, extra);
     }
 

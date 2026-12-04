@@ -91,6 +91,8 @@ public class GetStorefrontService implements GetStorefrontUseCase {
                 .map(Product::id)
                 .collect(Collectors.toSet());
 
+        DeliveryArea area = areas.find(establishmentId)
+                .orElseGet(() -> DeliveryArea.defaults(establishmentId, now));
         Brand brand = brands.find(establishmentId);
         Map<LogoVariant, String> logo = brand.hasLogo()
                 ? Arrays.stream(LogoVariant.values())
@@ -101,6 +103,6 @@ public class GetStorefrontService implements GetStorefrontUseCase {
                 rules.pickupAddress(), rules.prepMinutes(), rules.payOnPickup(), rules.payOnPickupKnownOnly(),
                 menus.build(establishmentId, aLaCarte), onlyInHouse,
                 whatsapp.find(establishmentId).filter(WhatsAppAccount::isConnected).isPresent(),
-                areas.find(establishmentId).filter(DeliveryArea::delivers).isPresent());
+                area.delivers(), area.minimumOrder(), area.delivers() ? area.payOnDelivery() : Set.of());
     }
 }

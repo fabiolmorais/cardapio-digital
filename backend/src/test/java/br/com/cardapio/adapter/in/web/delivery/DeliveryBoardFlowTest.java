@@ -143,7 +143,8 @@ class DeliveryBoardFlowTest {
                 "{\"phone\":\"%s\",\"code\":\"%s\"}".formatted(PHONE, lastCode(PHONE)));
         Cookie cookie = confirmed.getResponse().getCookie(DeliveryCustomerCookie.NAME);
         MvcTestResult placed = send("POST", null, base(r) + "/orders", """
-                {"items":[{"productId":"%s","quantity":2},{"productId":"%s","quantity":1,"note":"sem cebolinha"}],
+                {"kind":"PICKUP","items":[{"productId":"%s","quantity":2},
+                 {"productId":"%s","quantity":1,"note":"sem cebolinha"}],
                  "payment":"CASH","changeForCents":20000}
                 """.formatted(guioza, uramaki), cookie);
         assertThat(placed).hasStatus(HttpStatus.CREATED);

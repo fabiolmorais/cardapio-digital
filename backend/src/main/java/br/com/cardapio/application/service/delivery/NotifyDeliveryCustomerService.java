@@ -13,6 +13,7 @@ import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.customer.exception.MessagingUnavailableException;
 import br.com.cardapio.domain.customer.model.Customer;
 import br.com.cardapio.domain.delivery.event.DeliveryOrderChanged;
+import br.com.cardapio.domain.delivery.model.DeliveryKind;
 import br.com.cardapio.domain.delivery.model.DeliveryOrder;
 import br.com.cardapio.domain.order.model.Order;
 import br.com.cardapio.domain.shared.event.DomainEvent;
@@ -103,11 +104,15 @@ public class NotifyDeliveryCustomerService implements NotifyDeliveryCustomerUseC
     }
 
     private String text(DeliveryOrder delivery, int number, String restaurant) {
+        boolean pickup = delivery.kind() == DeliveryKind.PICKUP;
         return switch (delivery.status()) {
-            case ACCEPTED -> restaurant + ": recebemos o seu pedido nº " + number + ", para retirar. Fica pronto por "
-                    + "volta das " + HOUR.format(delivery.readyBy().atZone(timeZones.timeZoneOf(
-                    delivery.establishmentId()))) + ". Acompanhe: " + publicUrl + "/p/" + delivery.publicToken();
-            case READY -> restaurant + ": o seu pedido nº " + number + " está pronto. Pode vir buscar!";
+            case ACCEPTED -> restaurant + ": recebemos o seu pedido nº " + number + (pickup
+                    ? ", para retirar. Fica pronto por volta das "
+                    : ", para entregar. Sai para a entrega por volta das ")
+                    + HOUR.format(delivery.readyBy().atZone(timeZones.timeZoneOf(delivery.establishmentId())))
+                    + ". Acompanhe: " + publicUrl + "/p/" + delivery.publicToken();
+            // Na entrega, o aviso seguinte é o "saiu para entrega" (D2.3): o cliente não vem buscar.
+            case READY -> pickup ? restaurant + ": o seu pedido nº " + number + " está pronto. Pode vir buscar!" : null;
             case REFUSED -> restaurant + ": não conseguimos aceitar o seu pedido nº " + number + ". Motivo: "
                     + delivery.refusalReason();
             default -> null;

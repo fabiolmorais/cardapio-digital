@@ -114,7 +114,11 @@ SELECT json_build_object(
                               'pedidos', COALESCE((SELECT json_agg(json_build_object(
                                                        'tipo', d.kind, 'status', d.status, 'feito_em', d.placed_at,
                                                        'pagamento', d.payment_method,
-                                                       'total_centavos', d.total_cents)
+                                                       'total_centavos', d.total_cents,
+                                                       -- A entrega (D2.2): para onde foi e a taxa.
+                                                       'endereco_entrega', d.address_text,
+                                                       'referencia_entrega', d.address_reference,
+                                                       'taxa_entrega_centavos', d.delivery_fee_cents)
                                                        ORDER BY d.placed_at)
                                                    FROM delivery_order d WHERE d.customer_id = c.id), '[]'))
                           ORDER BY c.created_at)

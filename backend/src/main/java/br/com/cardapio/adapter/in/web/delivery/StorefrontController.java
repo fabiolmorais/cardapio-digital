@@ -6,6 +6,7 @@ import br.com.cardapio.application.port.in.delivery.CustomerSessionStarted;
 import br.com.cardapio.application.port.in.delivery.GetStorefrontUseCase;
 import br.com.cardapio.application.port.in.delivery.IdentifyCustomerUseCase;
 import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderCommand;
+import br.com.cardapio.domain.customer.model.CustomerAddressId;
 import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderUseCase;
 import br.com.cardapio.application.port.in.delivery.PlacedDeliveryOrder;
 import br.com.cardapio.application.port.in.delivery.RequestPhoneCodeCommand;
@@ -161,17 +162,21 @@ class StorefrontController {
 
     @PostMapping("/orders")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(operationId = "placeDeliveryOrder", summary = "Envia o pedido de retirada (o restaurante aceita depois)")
+    @Operation(operationId = "placeDeliveryOrder", summary = "Envia o pedido de entrega ou de retirada (o restaurante aceita depois)")
     @ApiResponse(responseCode = "201", description = "Pedido recebido")
     @ApiResponse(responseCode = "409", description = "Um item esgotou, saiu do cardápio ou é só do salão",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "422", description = "Fechado agora, celular não confirmado ou pagamento não aceito",
+    @ApiResponse(responseCode = "404", description = "O endereço não é deste cliente",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "422", description = "Fechado agora, celular não confirmado, pagamento não aceito, "
+            + "abaixo do pedido mínimo, fora da área ou o pino vencido",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     PlacedDeliveryOrderResponse place(
             @PathVariable String slug,
             @CookieValue(name = DeliveryCustomerCookie.NAME, required = false) String sessionToken,
             @Valid @RequestBody DeliveryRequests.PlaceOrder body) {
         PlacedDeliveryOrder placed = placeOrder.place(new PlaceDeliveryOrderCommand(slug, sessionToken,
+                body.kind(), body.addressId() == null ? null : new CustomerAddressId(body.addressId()),
                 body.items().stream().map(PlaceOrderRequest.Line::toLine).toList(), body.payment(),
                 body.changeForCents()));
         return new PlacedDeliveryOrderResponse(placed.publicToken(), placed.number());
