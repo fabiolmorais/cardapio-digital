@@ -277,7 +277,8 @@ class DeliveryOrderFlowTest {
         assertThat(send("POST", r.owner(), "/api/v1/delivery-orders/" + deliveryOrderId + "/accept",
                 "{\"prepMinutes\":20}")).hasStatus(HttpStatus.NO_CONTENT);
         MvcTestResult queue = send("GET", r.owner(), "/api/v1/order-items", null);
-        for (String item : JsonPath.<List<String>>read(queue.getResponse().getContentAsString(), "$.content[*].id")) {
+        for (String item : JsonPath.<List<String>>read(queue.getResponse().getContentAsString(),
+                "$.content[?(@.status != 'READY')].id")) {
             assertThat(send("POST", r.owner(), "/api/v1/order-items/" + item + "/ready", null))
                     .hasStatus(HttpStatus.NO_CONTENT);
         }
@@ -344,5 +345,135 @@ class DeliveryOrderFlowTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(json(send("GET", sakura.owner(), "/api/v1/delivery-orders", null), "$.orders[0].status"))
                 .isEqualTo("OUT_FOR_DELIVERY");
+    }
+
+    // A viagem do entregador (RF47, etapa D3.2)
+
+    private static final String TRIPS = "/api/v1/delivery-trips";
+
+    private String teamMember(Restaurant r, String name, String role) throws Exception {
+        MvcTestResult added = send("POST", r.owner(), "/api/v1/team-members",
+                "{\"name\":\"%s\",\"role\":\"%s\",\"pin\":\"471203\"}".formatted(name, role));
+        assertThat(added).hasStatus(HttpStatus.CREATED);
+        return json(added, "$.id");
+    }
+
+    /** Um pedido de entrega de um cliente novo, aceito e com a cozinha pronta. */
+    private String readyOrder(Restaurant r, String customer) throws Exception {
+        Cookie cookie = identify(r, customer);
+        String id = idOf(json(order(r, cookie, address(r, cookie, 0.01), 2, "PIX", null), "$.token"));
+        acceptAndCook(r, id);
+        return id;
+    }
+
+    private MvcTestResult trip(Restaurant r, String courierId, String... stops) {
+        return send("POST", r.owner(), TRIPS, "{\"courierId\":\"%s\",\"stops\":[%s]}".formatted(courierId,
+                String.join(",", java.util.Arrays.stream(stops).map(s -> "\"" + s + "\"").toList())));
+    }
+
+    private MvcTestResult deliveryBoard(Restaurant r) {
+        return send("GET", r.owner(), "/api/v1/delivery-orders", null);
+    }
+
+    @Test
+    void theTripLeavesAtOnceInTheOrderOfTheStopsAndFinishesAtTheLastOne() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String carlos = teamMember(sakura, "Carlos", "COURIER");
+        teamMember(sakura, "Kenji", "STAFF");
+        String ana = readyOrder(sakura, "Ana");
+        String bruno = readyOrder(sakura, "Bruno");
+        String carla = readyOrder(sakura, "Carla");
+
+        // Os entregadores ativos, por nome, todos no restaurante (o garçom não entra).
+        MvcTestResult before = deliveryBoard(sakura);
+        assertThat(JsonPath.<List<String>>read(before.getResponse().getContentAsString(), "$.couriers[*].name"))
+                .containsExactly("Carlos", "Diego");
+        assertThat(JsonPath.<List<Object>>read(before.getResponse().getContentAsString(), "$.couriers[*].tripId"))
+                .containsOnlyNulls();
+        assertThat(JsonPath.<List<Object>>read(before.getResponse().getContentAsString(), "$.trips")).isEmpty();
+
+        // O Diego leva o Bruno primeiro e depois a Ana; a Carla fica.
+        MvcTestResult created = trip(sakura, diego, bruno, ana);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String tripId = json(created, "$.id");
+        MvcTestResult board = deliveryBoard(sakura);
+        String body = board.getResponse().getContentAsString();
+        assertThat(JsonPath.<List<String>>read(body, "$.orders[?(@.status == 'OUT_FOR_DELIVERY')].id"))
+                .containsExactlyInAnyOrder(ana, bruno);
+        assertThat(JsonPath.<List<String>>read(body, "$.orders[?(@.status == 'READY')].id")).containsExactly(carla);
+        assertThat(json(board, "$.trips[0].id")).isEqualTo(tripId);
+        assertThat(json(board, "$.trips[0].courierName")).isEqualTo("Diego");
+        assertThat(JsonPath.<List<String>>read(body, "$.trips[0].stops[*].id")).containsExactly(bruno, ana);
+        assertThat(JsonPath.<List<String>>read(body, "$.trips[0].stops[*].customerName"))
+                .containsExactly("Bruno", "Ana");
+        assertThat(JsonPath.<List<String>>read(body, "$.couriers[?(@.name == 'Diego')].tripId"))
+                .containsExactly(tripId);
+        assertThat(JsonPath.<List<Object>>read(body, "$.couriers[?(@.name == 'Carlos')].tripId")).containsOnlyNulls();
+        // Cada cliente vê que saiu, como no "Saiu para entrega" de um pedido só.
+        String token = jdbc.queryForObject("SELECT public_token FROM delivery_order WHERE id = ?::uuid", String.class,
+                ana);
+        assertThat(json(send("GET", null, "/api/v1/public/delivery-orders/" + token, null), "$.status"))
+                .isEqualTo("OUT_FOR_DELIVERY");
+
+        // Na rua, o Diego não sai em outra viagem; o pedido que já saiu também não sai de novo.
+        assertThat(trip(sakura, diego, carla)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(trip(sakura, carlos, ana)).hasStatus(HttpStatus.CONFLICT);
+
+        // O Bruno recebe: a viagem continua, com a parada entregue e a hora.
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + bruno + "/deliver", null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        board = deliveryBoard(sakura);
+        assertThat(json(board, "$.trips[0].stops[0].status")).isEqualTo("DELIVERED");
+        assertThat(json(board, "$.trips[0].stops[0].finishedAt")).isNotEqualTo("null");
+        assertThat(json(board, "$.trips[0].stops[1].status")).isEqualTo("OUT_FOR_DELIVERY");
+
+        // A Ana recebe: a última parada termina a viagem, e o Diego fica livre.
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + ana + "/deliver", null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        body = deliveryBoard(sakura).getResponse().getContentAsString();
+        assertThat(JsonPath.<List<Object>>read(body, "$.trips")).isEmpty();
+        assertThat(JsonPath.<List<Object>>read(body, "$.couriers[*].tripId")).containsOnlyNulls();
+        assertThat(jdbc.queryForObject("SELECT status FROM delivery_trip WHERE id = ?::uuid", String.class, tripId))
+                .isEqualTo("FINISHED");
+        assertThat(trip(sakura, diego, carla)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void theTripTakesOnlyReadyDeliveryOrdersAndACourier() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String kenji = teamMember(sakura, "Kenji", "STAFF");
+        String ana = readyOrder(sakura, "Ana");
+        Cookie bruno = identify(sakura, "Bruno");
+        String cooking = idOf(json(order(sakura, bruno, address(sakura, bruno, 0.01), 2, "PIX", null), "$.token"));
+
+        assertThat(trip(sakura, kenji, ana)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(trip(sakura, diego)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(trip(sakura, diego, ana, ana)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(trip(sakura, diego, ana, cooking)).hasStatus(HttpStatus.CONFLICT);
+        // Nada saiu: a viagem é tudo ou nada.
+        assertThat(JsonPath.<List<String>>read(deliveryBoard(sakura).getResponse().getContentAsString(),
+                "$.orders[?(@.status == 'OUT_FOR_DELIVERY')].id")).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM delivery_trip WHERE establishment_id = ?", Long.class,
+                sakura.establishmentId())).isZero();
+    }
+
+    @Test
+    void anotherRestaurantCannotUseTheCourierNorTheOrdersAndSeesNoTrip() throws Exception {
+        String diego = teamMember(sakura, "Diego", "COURIER");
+        String ana = readyOrder(sakura, "Ana");
+        Restaurant tanuki = newRestaurant("Tanuki Lámen");
+        String hiro = teamMember(tanuki, "Hiro", "COURIER");
+        String lia = readyOrder(tanuki, "Lia");
+
+        // O entregador e o pedido de outro restaurante não existem aqui.
+        assertThat(trip(tanuki, diego, lia)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(trip(tanuki, hiro, ana)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(trip(sakura, hiro, ana)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(trip(sakura, diego, ana, lia)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(trip(sakura, diego, ana)).hasStatus(HttpStatus.CREATED);
+        String tanukiBoard = deliveryBoard(tanuki).getResponse().getContentAsString();
+        assertThat(JsonPath.<List<Object>>read(tanukiBoard, "$.trips")).isEmpty();
+        assertThat(JsonPath.<List<String>>read(tanukiBoard, "$.couriers[*].name")).containsExactly("Hiro");
     }
 }

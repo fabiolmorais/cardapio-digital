@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { playChime } from "@/features/calls/alert-sound";
 import { elapsed, useNow } from "@/features/calls/call-queue";
 import { Badge, ColumnHead, Timer, TONE, waitLevel, type Tone } from "@/features/live/live-ui";
@@ -23,26 +24,36 @@ import {
   pickUpDeliveryOrder,
   type DeliveryBoard as Board,
   type DeliveryBoardOrder,
+  type DeliveryBoardTrip,
 } from "./delivery-api";
 import { RefuseDeliveryDialog } from "./refuse-delivery-dialog";
+import { TripDialog } from "./trip-dialog";
 import { useDeliveryBoard } from "./use-delivery-board";
 
 const t = messages.panel.delivery;
 const tc = messages.panel.calls;
+const tt = t.trip;
 /** Os tempos de preparo num toque; o padrão do restaurante entra na lista se não for um deles. */
 const PREP_CHOICES = [15, 20, 30, 45];
 
-type Column = "received" | "accepted" | "ready";
+type Column = "received" | "accepted" | "ready" | "out";
 
 function columnOf(order: DeliveryBoardOrder): Column {
   if (order.status === "RECEIVED") return "received";
   if (order.status === "ACCEPTED") return "accepted";
+  if (order.status === "OUT_FOR_DELIVERY") return "out";
   return "ready";
 }
 
-/** O que falta cobrar: "Dinheiro na retirada, troco para R$ 100,00". */
+/** As iniciais do entregador no avatar ("Diego" → "DI", "Ana Paula" → "AP"). */
+function initials(name: string) {
+  const words = name.trim().split(/\s+/);
+  return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : words[0].slice(0, 2)).toUpperCase();
+}
+
+/** O que falta cobrar: "Dinheiro na retirada, troco para R$ 100,00" (ou "na entrega", no delivery). */
 function paymentText(order: DeliveryBoardOrder) {
-  const method = t.payment[order.payment];
+  const method = (order.kind === "DELIVERY" ? t.paymentOnDelivery : t.payment)[order.payment];
   return order.changeForCents ? `${method}, ${t.change(formatCents(order.changeForCents))}` : method;
 }
 
@@ -51,6 +62,10 @@ function paymentText(order: DeliveryBoardOrder) {
  * Os novos se aceitam com o tempo de preparo (vão para a cozinha) ou se recusam com o motivo; em
  * preparo, mostra quanto a cozinha já fez; pronto (a cozinha terminou), a retirada termina quando
  * a equipe recebe e entrega. Atualiza pelo tempo real e toca o som a cada pedido novo.
+ *
+ * A viagem do entregador (D3.2): com entregadores na equipe, os pedidos de entrega prontos ganham a
+ * marcação; "Montar viagem" escolhe quem leva e a ordem, e todos saem juntos para a coluna "Na rua",
+ * onde a viagem mostra as paradas até a última ser entregue.
  */
 export function DeliveryBoard() {
   const { status } = useRequiredSession();
@@ -78,9 +93,22 @@ export function DeliveryBoard() {
 function BoardView({ board, connected }: { board: Board; connected: boolean }) {
   const now = useNow();
   const [refusing, setRefusing] = useState<DeliveryBoardOrder | null>(null);
-  const columns: Record<Column, DeliveryBoardOrder[]> = { received: [], accepted: [], ready: [] };
+  const [picked, setPicked] = useState<string[]>([]);
+  const [assembling, setAssembling] = useState(false);
+  const columns: Record<Column, DeliveryBoardOrder[]> = { received: [], accepted: [], ready: [], out: [] };
   board.orders.forEach((order) => columns[columnOf(order)].push(order));
   const state = board.paused ? "paused" : board.open ? "open" : "closed";
+  const byId = new Map(board.orders.map((order) => [order.id, order]));
+  // Com entregadores, os pedidos de entrega prontos podem ir numa viagem; a marcação some se o pedido sai.
+  const canPick = board.couriers.length > 0;
+  const pickable = (order: DeliveryBoardOrder) => canPick && order.kind === "DELIVERY" && order.status === "READY";
+  const chosen = picked
+    .map((id) => byId.get(id))
+    .filter((order): order is DeliveryBoardOrder => order !== undefined && pickable(order));
+  const onTrip = new Set(board.trips.flatMap((trip) => trip.stops.map((stop) => stop.id)));
+  const loose = columns.out.filter((order) => !onTrip.has(order.id));
+  const toggle = (id: string) =>
+    setPicked((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
 
   return (
     <div className="flex flex-col gap-5 px-4 py-6 sm:px-7">
@@ -105,7 +133,7 @@ function BoardView({ board, connected }: { board: Board; connected: boolean }) {
         )}
       </header>
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-4">
         <Lane
           column="received"
           title={t.columns.received}
@@ -120,12 +148,53 @@ function BoardView({ board, connected }: { board: Board; connected: boolean }) {
         <Lane column="accepted" title={t.columns.accepted} orders={columns.accepted}>
           {(order) => <CookingOrder key={order.id} order={order} />}
         </Lane>
-        <Lane column="ready" title={t.columns.ready} hint={t.columns.readyHint} orders={columns.ready}>
+        <Lane
+          column="ready"
+          title={t.columns.ready}
+          hint={t.columns.readyHint}
+          orders={columns.ready}
+          footer={
+            columns.ready.some(pickable) && (
+              <Button className="h-12" disabled={chosen.length === 0} onClick={() => setAssembling(true)}>
+                {chosen.length === 0 ? tt.none : tt.assemble(chosen.length)}
+              </Button>
+            )
+          }
+        >
+          {(order) => (
+            <ReadyOrder
+              key={order.id}
+              order={order}
+              picked={pickable(order) ? picked.includes(order.id) : undefined}
+              onPick={() => toggle(order.id)}
+            />
+          )}
+        </Lane>
+        <Lane
+          column="out"
+          title={t.columns.out}
+          orders={loose}
+          count={board.trips.length + loose.length}
+          before={board.trips.map((trip) => (
+            <TripCard key={trip.id} trip={trip} orders={byId} />
+          ))}
+        >
           {(order) => <ReadyOrder key={order.id} order={order} />}
         </Lane>
       </div>
 
       <RefuseDeliveryDialog order={refusing} onClose={() => setRefusing(null)} />
+      <TripDialog
+        open={assembling && chosen.length > 0}
+        orders={chosen}
+        couriers={board.couriers}
+        trips={board.trips}
+        onClose={() => setAssembling(false)}
+        onDispatched={() => {
+          setAssembling(false);
+          setPicked([]);
+        }}
+      />
     </div>
   );
 }
@@ -156,6 +225,9 @@ function Lane({
   hint,
   tone,
   orders,
+  count = orders.length,
+  before,
+  footer,
   children,
 }: {
   column: Column;
@@ -163,15 +235,21 @@ function Lane({
   hint?: string;
   tone?: Tone;
   orders: DeliveryBoardOrder[];
+  /** Quantos cartões a coluna tem, se não forem só os pedidos (as viagens na rua). */
+  count?: number;
+  before?: React.ReactNode;
+  footer?: React.ReactNode;
   children: (order: DeliveryBoardOrder) => React.ReactNode;
 }) {
   const id = `delivery-${column}`;
   return (
     <section aria-labelledby={id} className="flex flex-col rounded-3xl border border-border bg-card">
-      <ColumnHead id={id} title={title} count={orders.length} hint={hint} tone={orders.length > 0 ? tone : undefined} />
+      <ColumnHead id={id} title={title} count={count} hint={hint} tone={count > 0 ? tone : undefined} />
       <div className="flex flex-col gap-3 px-3 pb-3">
-        {orders.length === 0 && <p className="px-1 pb-2 text-sm text-muted-foreground">{t.empty[column]}</p>}
+        {count === 0 && <p className="px-1 pb-2 text-sm text-muted-foreground">{t.empty[column]}</p>}
+        {before}
         {orders.map(children)}
+        {footer}
       </div>
     </section>
   );
@@ -383,7 +461,11 @@ function CookingOrder({ order }: { order: DeliveryBoardOrder }) {
   );
 }
 
-function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
+/**
+ * O pedido pronto (ou que saiu sozinho, sem viagem). Com {@code picked} definido, é um pedido de entrega
+ * que pode ir na viagem: a marcação aparece ao lado do número.
+ */
+function ReadyOrder({ order, picked, onPick }: { order: DeliveryBoardOrder; picked?: boolean; onPick?: () => void }) {
   const queryClient = useQueryClient();
   const settle = () => queryClient.invalidateQueries({ queryKey: DELIVERY_BOARD_KEY });
   const pickUp = useMutation({ mutationFn: () => pickUpDeliveryOrder(order.id), onSettled: settle });
@@ -399,14 +481,29 @@ function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
     : order.readyAt
       ? t.waitingSince(clock(order.readyAt))
       : "";
+  const head = (
+    <Head
+      order={order}
+      tone={out ? undefined : "info"}
+      detail={detail}
+      side={<Badge tone={out ? "neutral" : "info"}>{out ? t.kitchen.out : t.kitchen.ready}</Badge>}
+    />
+  );
   return (
-    <Card order={order}>
-      <Head
-        order={order}
-        tone={out ? undefined : "info"}
-        detail={detail}
-        side={<Badge tone={out ? "neutral" : "info"}>{out ? t.kitchen.out : t.kitchen.ready}</Badge>}
-      />
+    <Card order={order} highlight={picked}>
+      {picked === undefined ? (
+        head
+      ) : (
+        <div className="flex items-center gap-3">
+          <Checkbox
+            className="size-5"
+            checked={picked}
+            onCheckedChange={() => onPick?.()}
+            aria-label={tt.pick(order.number, order.customerName)}
+          />
+          <div className="min-w-0 flex-1">{head}</div>
+        </div>
+      )}
       <Destination order={order} />
       <Row strong>
         <span>{t.receive(paymentText(order))}</span>
@@ -433,5 +530,90 @@ function ReadyOrder({ order }: { order: DeliveryBoardOrder }) {
         </Button>
       )}
     </Card>
+  );
+}
+
+/** A viagem na rua (desenho): quem leva, quando saiu, quantas já entregou e as paradas na ordem. */
+function TripCard({ trip, orders }: { trip: DeliveryBoardTrip; orders: Map<string, DeliveryBoardOrder> }) {
+  const done = trip.stops.filter((stop) => stop.status === "DELIVERED").length;
+  return (
+    <article
+      aria-label={tt.card(trip.courierName, trip.stops.length)}
+      className="flex flex-col gap-3 rounded-[20px] border border-border bg-background p-3.5"
+    >
+      <div className="flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-[13px] font-bold"
+        >
+          {initials(trip.courierName)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate font-semibold">{trip.courierName}</span>
+          <span className="text-[13px] text-muted-foreground">
+            {tt.progress(clock(trip.dispatchedAt), done, trip.stops.length)}
+          </span>
+        </span>
+        <Badge tone="warn">{tt.out}</Badge>
+      </div>
+      <ol className="flex flex-col gap-2">
+        {trip.stops.map((stop, index) => (
+          <TripStop key={stop.id} position={index + 1} stop={stop} order={orders.get(stop.id)} />
+        ))}
+      </ol>
+    </article>
+  );
+}
+
+function TripStop({
+  position,
+  stop,
+  order,
+}: {
+  position: number;
+  stop: DeliveryBoardTrip["stops"][number];
+  order: DeliveryBoardOrder | undefined;
+}) {
+  const queryClient = useQueryClient();
+  const deliver = useMutation({
+    mutationFn: () => deliverDeliveryOrder(stop.id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: DELIVERY_BOARD_KEY }),
+  });
+  const label = tt.stop(position, stop.number, stop.customerName);
+  if (stop.status !== "OUT_FOR_DELIVERY" || !order) {
+    return (
+      <li className="flex justify-between gap-3 text-[13px]">
+        <span>{label}</span>
+        <span className="text-muted-foreground">{stop.finishedAt ? tt.deliveredAt(clock(stop.finishedAt)) : ""}</span>
+      </li>
+    );
+  }
+  return (
+    <li className="flex flex-col gap-1.5 text-[13px]">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col">
+          <span>{label}</span>
+          {order.destination && <span className="text-muted-foreground">{order.destination.address}</span>}
+          <span className="text-muted-foreground">{paymentText(order)}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="font-mono tabular-nums">{formatCents(order.totalCents)}</span>
+          <Button
+            variant="outline"
+            className="h-11"
+            aria-label={tt.deliverStop(stop.number, stop.customerName)}
+            disabled={deliver.isPending}
+            onClick={() => deliver.mutate()}
+          >
+            {deliver.isPending ? t.delivering : tt.deliver}
+          </Button>
+        </span>
+      </div>
+      {deliver.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {deliver.error.message}
+        </p>
+      )}
+    </li>
   );
 }

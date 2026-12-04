@@ -22,8 +22,38 @@ record DeliveryBoardResponse(
         @Schema(requiredMode = REQUIRED, description = "O link aceita pedidos agora") boolean open,
         @Schema(requiredMode = REQUIRED, description = "A equipe pausou os pedidos novos") boolean paused,
         @Schema(requiredMode = REQUIRED, description = "O tempo de preparo padrão, em minutos", example = "30")
-        int prepMinutes
+        int prepMinutes,
+        @Schema(requiredMode = REQUIRED, description = "As viagens na rua, das mais antigas") List<Trip> trips,
+        @Schema(requiredMode = REQUIRED, description = "Os entregadores ativos, por nome") List<Courier> couriers
 ) {
+
+    @Schema(name = "DeliveryBoardTrip", description = "Uma viagem na rua: quem leva, quando saiu e as paradas na ordem")
+    record Trip(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED) UUID courierId,
+            @Schema(requiredMode = REQUIRED, example = "Diego") String courierName,
+            @Schema(requiredMode = REQUIRED) Instant dispatchedAt,
+            @Schema(requiredMode = REQUIRED) List<Stop> stops
+    ) {
+    }
+
+    @Schema(name = "DeliveryBoardTripStop", description = "Uma parada da viagem")
+    record Stop(
+            @Schema(requiredMode = REQUIRED, description = "O pedido de delivery") UUID id,
+            @Schema(requiredMode = REQUIRED, example = "21") int number,
+            @Schema(requiredMode = REQUIRED, example = "Ana") String customerName,
+            @Schema(requiredMode = REQUIRED) DeliveryStatus status,
+            @Schema(description = "Quando foi entregue") Instant finishedAt
+    ) {
+    }
+
+    @Schema(name = "DeliveryBoardCourier", description = "Um entregador da equipe")
+    record Courier(
+            @Schema(requiredMode = REQUIRED) UUID id,
+            @Schema(requiredMode = REQUIRED, example = "Carlos") String name,
+            @Schema(description = "A viagem em que está na rua; null se está no restaurante") UUID tripId
+    ) {
+    }
 
     @Schema(name = "DeliveryBoardOrder", description = "Um pedido de delivery ou de retirada. Preços em centavos")
     record Order(
@@ -83,6 +113,11 @@ record DeliveryBoardResponse(
                         o.destination().reference(), o.destination().distanceMeters()),
                 o.totalCents(), o.items().stream().map(i -> new Item(i.quantity(), i.name(),
                         ChoicesResponse.from(i.choices()), i.note(), i.unitPriceCents(), i.status())).toList()))
-                .toList(), board.placedToday(), board.enabled(), board.open(), board.paused(), board.prepMinutes());
+                .toList(), board.placedToday(), board.enabled(), board.open(), board.paused(), board.prepMinutes(),
+                board.trips().stream().map(t -> new Trip(t.id().value(), t.courierId().value(), t.courierName(),
+                        t.dispatchedAt(), t.stops().stream().map(s -> new Stop(s.id().value(), s.number(),
+                                s.customerName(), s.status(), s.finishedAt())).toList())).toList(),
+                board.couriers().stream().map(c -> new Courier(c.id().value(), c.name(),
+                        c.tripId() == null ? null : c.tripId().value())).toList());
     }
 }

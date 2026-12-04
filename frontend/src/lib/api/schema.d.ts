@@ -1503,6 +1503,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delivery-trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Sair para entrega" com a viagem: os pedidos saem com o entregador, e cada cliente é avisado */
+        post: operations["dispatchDeliveryTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-settings/area/locate": {
         parameters: {
             query?: never;
@@ -5491,6 +5508,19 @@ export interface components {
              */
             establishmentName?: string;
         };
+        DispatchDeliveryTripRequest: {
+            /**
+             * Format: uuid
+             * @description O entregador (o id dele na equipe)
+             */
+            courierId: string;
+            /** @description Os pedidos prontos, na ordem das paradas */
+            stops: string[];
+        };
+        DeliveryTripCreated: {
+            /** Format: uuid */
+            id: string;
+        };
         LocateRestaurantRequest: {
             /** @example Rua das Flores, 120, Centro, Campinas - SP */
             address: string;
@@ -7956,6 +7986,22 @@ export interface components {
              * @example 30
              */
             prepMinutes: number;
+            /** @description As viagens na rua, das mais antigas */
+            trips: components["schemas"]["DeliveryBoardTrip"][];
+            /** @description Os entregadores ativos, por nome */
+            couriers: components["schemas"]["DeliveryBoardCourier"][];
+        };
+        /** @description Um entregador da equipe */
+        DeliveryBoardCourier: {
+            /** Format: uuid */
+            id: string;
+            /** @example Carlos */
+            name: string;
+            /**
+             * Format: uuid
+             * @description A viagem em que está na rua; null se está no restaurante
+             */
+            tripId?: string;
         };
         /** @description A cópia do endereço da entrega, de quando o pedido chegou */
         DeliveryBoardDestination: {
@@ -8062,6 +8108,40 @@ export interface components {
              */
             totalCents: number;
             items: components["schemas"]["DeliveryBoardItem"][];
+        };
+        /** @description Uma viagem na rua: quem leva, quando saiu e as paradas na ordem */
+        DeliveryBoardTrip: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            courierId: string;
+            /** @example Diego */
+            courierName: string;
+            /** Format: date-time */
+            dispatchedAt: string;
+            stops: components["schemas"]["DeliveryBoardTripStop"][];
+        };
+        /** @description Uma parada da viagem */
+        DeliveryBoardTripStop: {
+            /**
+             * Format: uuid
+             * @description O pedido de delivery
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @example 21
+             */
+            number: number;
+            /** @example Ana */
+            customerName: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "ACCEPTED" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PICKED_UP" | "REFUSED" | "CANCELED";
+            /**
+             * Format: date-time
+             * @description Quando foi entregue
+             */
+            finishedAt?: string;
         };
         PageResponseStaffCall: {
             content: components["schemas"]["StaffCall"][];
@@ -12800,6 +12880,57 @@ export interface operations {
             };
             /** @description Pedido desconhecido, vencido, segredo errado ou token já entregue */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    dispatchDeliveryTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispatchDeliveryTripRequest"];
+            };
+        };
+        responses: {
+            /** @description A viagem saiu */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryTripCreated"];
+                };
+            };
+            /** @description Não é um entregador ativo, ou a lista de pedidos não vale */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description O entregador ou um dos pedidos não é deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Um pedido não está pronto, não é de entrega, ou o entregador já está na rua */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

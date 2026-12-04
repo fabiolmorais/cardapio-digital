@@ -68,6 +68,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - `GET /api/v1/auth/courier-devices` (sem login, como as outras telas do PIN) lista os restaurantes válidos deste celular e apaga o cookie de vínculo desfeito. Cada token é conferido numa transação própria, porque o filtro por restaurante do Hibernate vale para a transação inteira;
   - no celular do entregador só entra entregador, e o entregador só entra no celular de entregador. O QR Code de convite de entregador abre `/entregador`, e não `/aparelho`;
   - o app do entregador (`/entregador`) mostra a lista de restaurantes, o vínculo de mais um e o PIN de cada um; depois do PIN, só "Nenhuma entrega com você agora", até as viagens da D3.2.
+- **Na D3.2 (04/12/2026):**
+  - a viagem é a tabela `delivery_trip` (o entregador, quem montou, a hora da saída e a do fim), com as paradas em `delivery_trip_stop` (a ordem; um pedido entra numa viagem só). O pedido de delivery não ganhou colunas: a viagem aponta para ele;
+  - a equipe monta no painel Delivery: marca os pedidos de entrega prontos, escolhe o entregador e a ordem das paradas, e "Sair para entrega" faz todos saírem juntos (`POST /api/v1/delivery-trips`), cada um pelo mesmo passo da saída de um pedido só: os itens prontos vão a entregues e o cliente recebe o aviso de "saiu". É tudo ou nada: um pedido que não está mais pronto devolve 409 e nada sai. Uma viagem leva até 10 pedidos;
+  - o entregador fica em uma viagem por vez (índice único parcial sobre as viagens na rua): o que está na rua aparece no painel com a hora da saída, mas só sai de novo quando a viagem dele terminar. O desenho mostrava "volta ~20:35"; a previsão da volta depende das rotas, e fica para a D4;
+  - a coluna "Na rua" mostra cada viagem com as paradas na ordem; a entrega continua marcada pela equipe ("Entregue", em cada parada) até o app do entregador (D3.3). A entrega da última parada termina a viagem, com a viagem travada durante a conferência, para que duas entregas ao mesmo tempo não deixem a viagem aberta;
+  - "Saiu para entrega" de um pedido só continua valendo (o restaurante sem entregador cadastrado, ou o motoboy de aplicativo); esse pedido vai para "Na rua" sem viagem.
 
 ### 3. O cliente se identifica pelo telefone
 

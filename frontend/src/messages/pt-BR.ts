@@ -345,11 +345,13 @@ export const messages = {
         accepted: "Em preparo",
         ready: "Prontos",
         readyHint: "o cliente vê na página do pedido",
+        out: "Na rua",
       },
       empty: {
         received: "Nenhum pedido esperando.",
         accepted: "Nada na cozinha.",
         ready: "Nada esperando o cliente.",
+        out: "Ninguém na rua.",
       },
       kind: { PICKUP: "Retira", DELIVERY: "Entrega" },
       deliveryFee: "Taxa de entrega",
@@ -362,6 +364,7 @@ export const messages = {
           .filter(Boolean)
           .join(" · "),
       payment: { PIX: "Pix na retirada", CARD: "Cartão na retirada", CASH: "Dinheiro na retirada" },
+      paymentOnDelivery: { PIX: "Pix na entrega", CARD: "Cartão na entrega", CASH: "Dinheiro na entrega" },
       change: (amount: string) => `troco para ${amount}`,
       prepLabel: "Fica pronto em",
       minutes: (n: number) => `${n} min`,
@@ -380,6 +383,31 @@ export const messages = {
       dispatching: "Saindo…",
       deliver: "Entregue e recebido",
       delivering: "Confirmando…",
+      /** A viagem do entregador (RF47, D3.2; desenho "Painel · Montar a viagem do entregador"). */
+      trip: {
+        pick: (number: number, name: string) => `Levar o pedido nº ${number}, de ${name}, na viagem`,
+        none: "Marque os pedidos da viagem",
+        assemble: (n: number) => `Montar viagem com ${n === 1 ? "1 pedido" : `${n} pedidos`}`,
+        title: (n: number) => `Viagem com ${n === 1 ? "1 entrega" : `${n} entregas`}`,
+        who: "Quem leva",
+        free: "No restaurante",
+        busy: (time: string) => `Na rua · saiu às ${time}`,
+        stopsLabel: "Ordem das paradas",
+        moveUp: (name: string) => `Subir ${name}`,
+        note: "Os clientes recebem pelo WhatsApp o aviso de saída, com o link do pedido.",
+        noneFree: "Todos os entregadores estão na rua. Espere um voltar ou use “Saiu para entrega” no pedido.",
+        back: "Voltar",
+        go: "Sair para entrega",
+        going: "Saindo…",
+        card: (name: string, n: number) => `Viagem do ${name}, ${n === 1 ? "1 entrega" : `${n} entregas`}`,
+        progress: (time: string, done: number, total: number) =>
+          `saiu às ${time} · ${done} de ${total} ${total === 1 ? "entregue" : "entregues"}`,
+        out: "Na rua",
+        stop: (position: number, number: number, name: string) => `${position}. nº ${number} · ${name}`,
+        deliveredAt: (time: string) => `entregue ${time}`,
+        deliver: "Entregue",
+        deliverStop: (number: number, name: string) => `Entregue e recebido: pedido nº ${number}, de ${name}`,
+      },
       refuseDialog: {
         title: (number: number) => `Recusar o pedido nº ${number}?`,
         text: (name: string) =>
