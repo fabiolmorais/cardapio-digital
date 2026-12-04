@@ -9,10 +9,10 @@ import { api, type Schemas } from "@/lib/api/client";
 import { formatCents } from "@/lib/format";
 import { messages } from "@/messages/pt-BR";
 import { cn } from "cn";
+import { PlanFeatureList } from "@/features/plans/plan-features";
 import { formatDate, type Subscription } from "./subscription-api";
 
 const t = messages.subscription;
-const tp = messages.plans;
 
 type Cycle = Schemas["PlanRequestRequest"]["billingCycle"];
 type Plan = Schemas["Plan"];
@@ -118,12 +118,7 @@ export function PlanChooser({
                     </span>
                   </p>
                 )}
-                <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-                  <li>{tp.tables(plan.maxTables)}</li>
-                  <li>{tp.users(plan.maxUsers)}</li>
-                  <li>{tp.sectors(plan.maxSectors)}</li>
-                  {plan.features.includes("PRODUCT_VIDEOS") && <li>{tp.features.PRODUCT_VIDEOS}</li>}
-                </ul>
+                <PlanFeatureList plan={plan} className="gap-1.5" />
                 {isOwner && price !== null && !chosen && (
                   <Button
                     variant="outline"

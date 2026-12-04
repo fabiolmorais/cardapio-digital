@@ -2321,13 +2321,25 @@ export const messages = {
         : days >= 365
           ? `Histórico de ${Math.round(days / 30)} meses`
           : `Histórico de ${days} dias`,
-    included: "Chamar garçom, pedido pelo celular e comanda",
+    /** Os recursos de todos os planos, na ordem da comparação (a especificação, "Nossos planos"). */
+    common: [
+      "Chamar garçom, pedir a conta e cardápio com fotos",
+      "Pedido pelo celular, comanda e acompanhamento dos itens",
+      "Pedidos e chamados ilimitados, sem taxa por pedido",
+      "Pedido lançado pelo garçom",
+      "Comandas no balcão",
+      "Adicionais e opções nos pratos",
+      "Resumo do dia no painel",
+      "Taxa de serviço e avaliação do atendimento",
+      "Delivery e retirada, cobrados por pedido aceito",
+    ],
+    notIncluded: "Não incluído:",
     features: {
       PRODUCT_VIDEOS: "Vídeos nos pratos",
       PREP_STATIONS: "Filas de cozinha e bar",
       ROLES_AND_PERMISSIONS: "Perfis e permissões",
-      BASIC_REPORTS: "Relatórios básicos: vendas, cardápio e tempos",
-      REPORTS: "Relatórios completos: equipe, atendimento e metas",
+      BASIC_REPORTS: "Relatórios básicos: vendas, cardápio, picos e tempos de preparo",
+      REPORTS: "Relatórios completos: equipe, atendimento, ocupação, metas e avaliações",
       REPORT_EXPORT: "Exportação de relatórios",
       MULTI_UNIT: "Várias unidades",
     },

@@ -1,10 +1,10 @@
-import { Check } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
 import { formatCents } from "@/lib/format";
 import { messages } from "@/messages/pt-BR";
 import { cn } from "cn";
+import { PlanFeatureList } from "./plan-features";
 
 const t = messages.plans;
 const h = messages.home.plans;
@@ -12,21 +12,7 @@ const h = messages.home.plans;
 /** O plano do teste grátis (14 dias, decidido no back-end): ganha destaque na vitrine. */
 const TRIAL_PLAN_CODE = "pro";
 
-/** Os relatórios completos já incluem os básicos: o cartão mostra só a linha dos completos. */
-function visibleFeatures(features: Schemas["Plan"]["features"]) {
-  return features.includes("REPORTS") ? features.filter((feature) => feature !== "BASIC_REPORTS") : features;
-}
-
 export function PlanCard({ plan, annual }: { plan: Schemas["Plan"]; annual: boolean }) {
-  const items = [
-    t.tables(plan.maxTables),
-    t.users(plan.maxUsers),
-    t.sectors(plan.maxSectors),
-    t.included,
-    ...visibleFeatures(plan.features).map((feature) => t.features[feature]),
-    t.history(plan.historyDays),
-    t.support[plan.support],
-  ];
   const trial = plan.code === TRIAL_PLAN_CODE;
   const priced = plan.monthlyPriceCents !== null && plan.annualPriceCents !== null;
 
@@ -42,7 +28,9 @@ export function PlanCard({ plan, annual }: { plan: Schemas["Plan"]; annual: bool
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xl font-semibold">{plan.name}</h3>
         {trial ? (
-          <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-brand-text">{h.trialBadge}</span>
+          <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-brand-text">
+            {h.trialBadge}
+          </span>
         ) : null}
       </div>
       <div className="flex min-h-16 flex-col gap-1">
@@ -67,14 +55,7 @@ export function PlanCard({ plan, annual }: { plan: Schemas["Plan"]; annual: bool
           </>
         )}
       </div>
-      <ul className="flex flex-1 flex-col gap-2.5 text-sm">
-        {items.map((item) => (
-          <li key={item} className="flex gap-2.5">
-            <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-brand-text" strokeWidth={2.6} />
-            <span>{item}</span>
-          </li>
-        ))}
-      </ul>
+      <PlanFeatureList plan={plan} className="flex-1" />
       {priced ? (
         <Link
           href="/cadastro"

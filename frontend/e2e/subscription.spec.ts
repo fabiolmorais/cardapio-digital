@@ -56,6 +56,16 @@ test("o dono escolhe o Essencial anual, e a escolha fica à espera do pagamento"
   await expect(essential).toContainText("R$ 1.199,00/ano");
   await expect(chooser.getByRole("listitem", { name: "Pro" })).toContainText("Plano atual");
   await expect(chooser.getByRole("listitem", { name: "Enterprise" })).toContainText("Sob consulta");
+  // Cada plano lista todos os recursos, com o que não tem marcado.
+  await expect(essential.locator('li[data-included="true"]').filter({ hasText: "Comandas no balcão" })).toBeVisible();
+  await expect(essential.locator('li[data-included="false"]').filter({ hasText: "Relatórios básicos" })).toContainText(
+    "Não incluído",
+  );
+  await expect(
+    chooser.getByRole("listitem", { name: "Business" }).locator('li[data-included="true"]').filter({
+      hasText: "Exportação de relatórios",
+    }),
+  ).toBeVisible();
 
   await essential.getByRole("button", { name: "Escolher o Essencial" }).click();
   await expect(chooser.getByRole("status")).toContainText("Você escolheu o Essencial anual em");
