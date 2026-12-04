@@ -58,6 +58,13 @@ A primeira versão deste ADR cobrava R$ 1,49 por entrega. Com isso, o OhChefe fi
    - No plano Delivery, que não tem salão, a regra é a mesma: para de aceitar pedidos.
    - Pago a fatura, o delivery volta a aceitar pedidos na hora.
 
+- **Na D2.4 (04/12/2026):**
+  - as tarifas ficam em `delivery_tariff`, com a data de início; o ciclo de cada restaurante em `delivery_billing` (o dia, o dia escolhido para o próximo fechamento e o início do período aberto, que começa na primeira vez que o delivery é ligado); o histórico de liga e desliga em `delivery_switch`; as faturas em `delivery_invoice`; e os feriados nacionais em `national_holiday` (até 2030; a Sexta-feira Santa muda a cada ano);
+  - o período fecha à meia-noite do dia escolhido, no fuso do restaurante. O primeiro período vai da primeira vez que o delivery foi ligado até o próximo dia do fechamento. O período da troca do dia vai do fechamento antigo até o primeiro dia novo, por isso fica mais curto (até um mês);
+  - o mínimo é inteiro num período de um mês, começando à meia-noite do dia do fechamento. Nos outros (o primeiro, o da troca, o que termina o teste grátis), é proporcional ao tempo cobrado, sobre 30 dias, sem passar do inteiro;
+  - o fechamento é o script `docs/operacao/cobrar-delivery.sql` (um período por restaurante a cada vez; período sem nada a cobrar avança sem fatura), e o recebimento, o `receber-fatura-delivery.sql`. A estimativa da tela Assinatura faz a mesma conta em Java (`DeliveryCharge`), e um teste confere os dois;
+  - fatura vencida fecha o link de delivery (o cliente vê "fechado"; o salão segue). Os avisos por e-mail da fatura fechada e dos 2 dias úteis antes do vencimento ficam para a publicação (Etapa 15), com o Resend; o plano Delivery (sem salão) ainda não existe, e o script já usa o mínimo dele quando o código do plano for `delivery`.
+
 ## Consequências
 
 - **Margem:** com o custo-alvo do ADR 0016 (abaixo de R$ 0,15 por pedido), a margem fica entre R$ 0,34 e R$ 0,44 por pedido, cerca de 70% a 90%.

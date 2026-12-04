@@ -3,6 +3,7 @@ package br.com.cardapio.application.service.delivery;
 import br.com.cardapio.application.port.in.delivery.GetStorefrontUseCase;
 import br.com.cardapio.application.port.in.delivery.Storefront;
 import br.com.cardapio.application.port.out.account.EstablishmentTimeZonePort;
+import br.com.cardapio.application.port.out.billing.DeliveryBillingPort;
 import br.com.cardapio.application.port.out.brand.BrandPort;
 import br.com.cardapio.application.port.out.delivery.DeliveryAreaPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
@@ -50,12 +51,14 @@ public class GetStorefrontService implements GetStorefrontUseCase {
     private final PublicMenuBuilder menus;
     private final WhatsAppAccountPort whatsapp;
     private final DeliveryAreaPort areas;
+    private final DeliveryBillingPort billing;
     private final Clock clock;
 
     public GetStorefrontService(StorefrontPort storefronts, DeliverySettingsPort settings, BrandPort brands,
                                 MediaStoragePort storage, EstablishmentTimeZonePort timeZones,
                                 SubscriptionPort subscriptions, ProductPort products, PublicMenuBuilder menus,
-                                WhatsAppAccountPort whatsapp, DeliveryAreaPort areas, Clock clock) {
+                                WhatsAppAccountPort whatsapp, DeliveryAreaPort areas, DeliveryBillingPort billing,
+                                Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.brands = brands;
@@ -66,6 +69,7 @@ public class GetStorefrontService implements GetStorefrontUseCase {
         this.menus = menus;
         this.whatsapp = whatsapp;
         this.areas = areas;
+        this.billing = billing;
         this.clock = clock;
     }
 
@@ -77,7 +81,9 @@ public class GetStorefrontService implements GetStorefrontUseCase {
         var establishmentId = found.establishmentId();
         DeliverySettings rules = found.settings();
         LocalDateTime local = LocalDateTime.ofInstant(now, timeZones.timeZoneOf(establishmentId));
-        boolean open = rules.acceptsOrdersAt(local) && PlanAllowances.serving(subscriptions, establishmentId, now);
+        // Fatura do delivery vencida (ADR 0017): o link fica fechado até o pagamento.
+        boolean open = rules.acceptsOrdersAt(local) && PlanAllowances.serving(subscriptions, establishmentId, now)
+                && !billing.hasOverdueInvoice(establishmentId, local.toLocalDate());
         LocalTime closesAt = open
                 ? rules.hours().stream().filter(h -> h.contains(local)).map(DeliveryHours::closes).findFirst()
                         .orElse(null)

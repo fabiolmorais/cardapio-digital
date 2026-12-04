@@ -19,6 +19,35 @@ export function useSubscription(enabled: boolean) {
   });
 }
 
+export type DeliveryBilling = Schemas["DeliveryBilling"];
+export type DeliveryInvoice = Schemas["DeliveryInvoice"];
+
+export const DELIVERY_BILLING_KEY = ["delivery-billing"] as const;
+export const DELIVERY_INVOICES_KEY = ["delivery-invoices"] as const;
+
+/** A cobrança do delivery: o período aberto, a estimativa até agora e se há fatura vencida. */
+export async function fetchDeliveryBilling(): Promise<DeliveryBilling> {
+  const { data, response } = await api.GET("/api/v1/subscription/delivery");
+  if (!data) throw new Error(String(response.status));
+  return data;
+}
+
+/** As últimas faturas do delivery (as 12 mais recentes). */
+export async function fetchDeliveryInvoices(): Promise<DeliveryInvoice[]> {
+  const { data, response } = await api.GET("/api/v1/subscription/delivery/invoices", {
+    params: { query: { page: 0, size: 12 } },
+  });
+  if (!data) throw new Error(String(response.status));
+  return data.content;
+}
+
+/** O dia do fechamento da fatura (só o dono); com o período aberto, vale no próximo fechamento. */
+export async function changeDeliveryBillingDay(day: number): Promise<DeliveryBilling> {
+  const { data, response } = await api.PUT("/api/v1/subscription/delivery/billing-day", { body: { day } });
+  if (!data) throw new Error(String(response.status));
+  return data;
+}
+
 export function canSeeSubscription(role: string) {
   return role === "OWNER" || role === "MANAGER";
 }

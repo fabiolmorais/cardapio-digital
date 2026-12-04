@@ -2313,6 +2313,36 @@ export const messages = {
       suspended: "Assinatura suspensa: a mesa não chama nem pede pelo celular.",
     },
     see: "Ver a assinatura",
+    /** A cobrança do delivery por pedido aceito (ADR 0017). */
+    delivery: {
+      title: "Delivery",
+      pitch: (price: string, minimum: string) =>
+        `Sem % das suas vendas: ${price} por pedido aceito, de entrega ou de retirada, com mínimo de ${minimum} nos períodos em que o delivery estiver ligado. O teste grátis não é cobrado.`,
+      period: (from: string, to: string) => `Período de ${from} a ${to}`,
+      closesOn: (date: string) => `fecha em ${date}`,
+      trial: "Você está no teste grátis: os pedidos até o fim dele não são cobrados.",
+      orders: (count: number, price: string) =>
+        `${count === 1 ? "1 pedido aceito" : `${count} pedidos aceitos`} × ${price}`,
+      minimum: "Mínimo do período",
+      minimumOff: "sem mínimo: o delivery não foi ligado",
+      estimate: "Estimativa até agora",
+      rule: "Paga-se o maior entre os pedidos e o mínimo. A fatura vence 5 dias úteis depois do fechamento.",
+      overdue:
+        "Fatura do delivery vencida: o link de delivery não aceita pedidos até o pagamento. O salão continua funcionando.",
+      dayLabel: "Dia do fechamento da fatura",
+      dayOption: (day: number) => `Todo dia ${day}`,
+      dayFixed: (day: number) => `A fatura fecha todo dia ${day}.`,
+      nextDay: (day: number) => `A partir do próximo fechamento, a fatura fecha todo dia ${day}.`,
+      dayOwnerOnly: "Só o dono muda o dia do fechamento.",
+      dayError: "Não foi possível salvar o dia. Tente de novo.",
+      loadError: "Não foi possível carregar a cobrança do delivery.",
+      invoices: "Faturas do delivery",
+      invoice: (from: string, to: string) => `De ${from} a ${to}`,
+      invoiceOrders: (count: number) => (count === 1 ? "1 pedido" : `${count} pedidos`),
+      due: (date: string) => `vence em ${date}`,
+      paid: (date: string) => `paga em ${date}`,
+      status: { OPEN: "Em aberto", OVERDUE: "Vencida", PAID: "Paga" },
+    },
   },
   /** Os relatórios (ADR 0013, telas 14.1 a 14.15). */
   reports: {

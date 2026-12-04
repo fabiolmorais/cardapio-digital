@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useRequiredSession } from "@/lib/auth/use-required-session";
 import { messages } from "@/messages/pt-BR";
 import { cn } from "cn";
+import { DeliveryBilling } from "./delivery-billing";
 import { PlanChooser } from "./plan-chooser";
 import { canSeeSubscription, daysUntil, formatDate, useSubscription, type Subscription } from "./subscription-api";
 
@@ -99,6 +100,8 @@ function Overview({
       </section>
 
       <PlanChooser subscription={subscription} isOwner={isOwner} timeZone={timeZone} />
+
+      <DeliveryBilling timeZone={timeZone} isOwner={isOwner} />
     </>
   );
 }
