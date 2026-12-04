@@ -145,6 +145,10 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
 ### 11. Os avisos pelo WhatsApp
 
 - Usamos a **API oficial do WhatsApp (Cloud API da Meta)**, direto, sem intermediário. Ferramentas que conectam o WhatsApp do restaurante como o WhatsApp Web, sem a API, ficam de fora: vão contra as regras da Meta e o número pode ser bloqueado.
+  - Reavaliado em 04/12/2026 (Evolution API e similares), e mantido fora. O banimento cai sobre o **número do restaurante**, que costuma ser o principal canal de venda dele, e não sobre o OhChefe.
+  - "Se bloquear, a gente migra para a Meta" não funciona: o número banido em geral também fica barrado na API oficial. A migração só é tranquila enquanto o número está bom.
+  - O nosso uso é exatamente o que a Meta procura: avisos automáticos em volume, em vários números. Cada mudança do protocolo derruba as sessões, e é preciso ler o QR Code de novo em cada restaurante.
+  - A vantagem dessas ferramentas, o restaurante seguir no app do celular, a coexistência oficial já entrega.
 - **Cada restaurante usa o próprio número.** O OhChefe se cadastra como **provedor de tecnologia** da Meta, e o restaurante conecta o número dele uma vez, pela tela de cadastro da Meta dentro da gestão do delivery.
   - O número continua no **app WhatsApp Business** do celular do restaurante, ao mesmo tempo que na API (a "coexistência" da Meta, lançada em 2025). É por ele que os atendentes conversam com os clientes.
   - Antes da etapa D1, confirmar como a coexistência funciona hoje: as limitações, se as mensagens enviadas pelo app continuam sem cobrança e se a API recebe uma cópia delas. Sem a coexistência, o restaurante precisaria de um número só para o delivery.
@@ -184,6 +188,10 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - os modelos de mensagem precisam da aprovação da Meta.
 
   Até lá, o desenvolvimento usa o número de teste da Meta.
+  - Em 04/12/2026, a conta do Facebook que usaríamos estava proibida de criar portfólios empresariais, e a Meta não aceitou revisar. Sem portfólio, não dá nem para pegar o número de teste.
+  - Por isso, **o WhatsApp é desenvolvido e testado com o simulador local** (a conexão manual, a mensagem de teste e a caixa de saída de desenvolvimento) até o CNPJ.
+  - O portfólio do OhChefe será criado junto com o CNPJ, por uma conta do Facebook sem restrição, que depois dá acesso a quem desenvolve.
+  - Não se cria uma segunda conta pessoal para contornar a restrição: é contra as regras da Meta e arriscaria o portfólio e a conexão de todos os restaurantes.
 - O envio fica atrás de uma **porta** (`MessagingPort`). No ambiente local, as mensagens vão para o log, sem o telefone, como os e-mails de hoje.
 
 ### 12. Pagamento
