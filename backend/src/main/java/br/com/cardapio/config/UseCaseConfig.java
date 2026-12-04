@@ -34,6 +34,17 @@ import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.service.delivery.GetDeliverySettingsService;
 import br.com.cardapio.application.service.delivery.UpdateDeliverySettingsService;
+import br.com.cardapio.application.port.in.delivery.CustomerAddressesUseCase;
+import br.com.cardapio.application.port.in.delivery.ForgetExpiredPinsUseCase;
+import br.com.cardapio.application.port.in.delivery.ManageDeliveryAreaUseCase;
+import br.com.cardapio.application.port.out.customer.CustomerAddressPort;
+import br.com.cardapio.application.port.out.delivery.DeliveryAreaPort;
+import br.com.cardapio.application.port.out.geo.GeocodingPort;
+import br.com.cardapio.application.port.out.geo.PostalCodePort;
+import br.com.cardapio.application.port.out.geo.RoutingPort;
+import br.com.cardapio.application.service.delivery.CustomerAddressesService;
+import br.com.cardapio.application.service.delivery.ForgetExpiredPinsService;
+import br.com.cardapio.application.service.delivery.ManageDeliveryAreaService;
 import br.com.cardapio.application.port.in.rating.ManageRatingsUseCase;
 import br.com.cardapio.application.port.in.rating.RateServiceUseCase;
 import br.com.cardapio.application.port.out.rating.RatingPort;
@@ -1024,10 +1035,39 @@ class UseCaseConfig {
                                               EstablishmentTimeZonePort establishmentTimeZonePort,
                                               SubscriptionPort subscriptionPort, ProductPort productPort,
                                               PublicMenuBuilder publicMenuBuilder,
-                                              WhatsAppAccountPort whatsAppAccountPort, Clock clock) {
+                                              WhatsAppAccountPort whatsAppAccountPort,
+                                              DeliveryAreaPort deliveryAreaPort, Clock clock) {
         return new GetStorefrontService(storefrontPort, deliverySettingsPort, brandPort, mediaStoragePort,
                 establishmentTimeZonePort, subscriptionPort, productPort, publicMenuBuilder, whatsAppAccountPort,
+                deliveryAreaPort, clock);
+    }
+
+    // A entrega: a área, as faixas de taxa e os endereços do cliente (ADR 0016, seções 4 e 5; D2.1)
+
+    @Bean
+    ManageDeliveryAreaUseCase manageDeliveryAreaUseCase(DeliveryAreaPort deliveryAreaPort,
+                                                        CustomerAddressPort customerAddressPort,
+                                                        GeocodingPort geocodingPort, Clock clock) {
+        return new ManageDeliveryAreaService(deliveryAreaPort, customerAddressPort, geocodingPort, clock);
+    }
+
+    @Bean
+    CustomerAddressesUseCase customerAddressesUseCase(StorefrontPort storefrontPort,
+                                                      DeliverySettingsPort deliverySettingsPort,
+                                                      DeliveryAreaPort deliveryAreaPort,
+                                                      CustomerSessionPort customerSessionPort,
+                                                      CustomerPort customerPort,
+                                                      CustomerAddressPort customerAddressPort,
+                                                      PostalCodePort postalCodePort, GeocodingPort geocodingPort,
+                                                      RoutingPort routingPort, Clock clock) {
+        return new CustomerAddressesService(storefrontPort, deliverySettingsPort, deliveryAreaPort,
+                customerSessionPort, customerPort, customerAddressPort, postalCodePort, geocodingPort, routingPort,
                 clock);
+    }
+
+    @Bean
+    ForgetExpiredPinsUseCase forgetExpiredPinsUseCase(CustomerAddressPort customerAddressPort, Clock clock) {
+        return new ForgetExpiredPinsService(customerAddressPort, clock);
     }
 
     @Bean

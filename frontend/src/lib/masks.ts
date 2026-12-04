@@ -57,3 +57,9 @@ function applyPattern(raw: string, sizes: number[], separators: string[]): strin
   }
   return parts.reduce((text, part, i) => (i === 0 ? part : text + separators[i - 1] + part), "");
 }
+
+/** CEP: 01310-100. Máximo de 8 números. */
+export function formatPostalCode(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return digits.length <= 5 ? digits : `${digits.slice(0, 5)}-${digits.slice(5)}`;
+}

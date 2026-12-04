@@ -27,3 +27,11 @@ export function parseCents(text: string): number | null {
   const cents = (match[2] ?? "").padEnd(2, "0");
   return Number(reais) * 100 + Number(cents);
 }
+
+const oneDecimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/** Distância em metros para ler: "800 m", "1,4 km", "12 km". */
+export function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters / 10) * 10} m`;
+  return `${oneDecimal.format(meters / 1000)} km`;
+}

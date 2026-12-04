@@ -102,6 +102,15 @@ SELECT json_build_object(
     'clientes', COALESCE((SELECT json_agg(json_build_object(
                               'nome', c.name, 'telefone', c.phone, 'cadastrado_em', c.created_at,
                               'visto_em', c.last_seen_at,
+                              -- Os endereços de entrega salvos (D2.1), sem as coordenadas do mapa.
+                              'enderecos', COALESCE((SELECT json_agg(json_build_object(
+                                                         'cep', a.postal_code, 'rua', a.street, 'numero', a.number,
+                                                         'complemento', a.complement, 'bairro', a.neighborhood,
+                                                         'cidade', a.city, 'estado', a.state,
+                                                         'referencia', a.reference, 'ativo', a.active,
+                                                         'salvo_em', a.created_at)
+                                                         ORDER BY a.created_at)
+                                                     FROM customer_address a WHERE a.customer_id = c.id), '[]'),
                               'pedidos', COALESCE((SELECT json_agg(json_build_object(
                                                        'tipo', d.kind, 'status', d.status, 'feito_em', d.placed_at,
                                                        'pagamento', d.payment_method,

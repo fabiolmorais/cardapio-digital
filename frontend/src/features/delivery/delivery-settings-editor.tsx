@@ -17,6 +17,7 @@ import {
   type DeliverySettings,
   type Weekday,
 } from "./delivery-api";
+import { DeliveryAreaSettings } from "./delivery-area-settings";
 import { WhatsAppSettings } from "./whatsapp-settings";
 
 const t = messages.deliverySettings;
@@ -334,6 +335,16 @@ function DeliveryForm({ settings }: { settings: DeliverySettings }) {
           </section>
         </div>
       </div>
+
+      <section
+        aria-labelledby={`${id}area`}
+        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6"
+      >
+        <h2 id={`${id}area`} className="text-lg font-semibold">
+          {t.area.title}
+        </h2>
+        <DeliveryAreaSettings pickupAddress={address} />
+      </section>
     </form>
   );
 }
