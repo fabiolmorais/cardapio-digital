@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { loginThroughForm } from "./support/account";
-import { lastCode, placeDeliveryOrder, restaurantWithDelivery, turnOnDelivery } from "./support/delivery";
+import {
+  kitchenFinishes,
+  lastCode,
+  placeDeliveryOrder,
+  restaurantWithDelivery,
+  turnOnDelivery,
+} from "./support/delivery";
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -76,10 +82,10 @@ test("o cliente escolhe a entrega, salva o endereço pela sacola e paga com a ta
   await expect(page.getByText(/R\$\s56,80/)).toBeVisible();
 });
 
-test("a equipe vê o endereço e a taxa no painel e aceita a entrega", async ({ page, request }) => {
+test("a equipe aceita a entrega, marca a saída e a chegada, e o cliente acompanha", async ({ page, request }) => {
   const { slug, email, auth, products } = await restaurantWithDelivery(request);
   await turnOnDelivery(request, auth);
-  await placeDeliveryOrder(slug, products.Guioza, "Ana", 2);
+  const ana = await placeDeliveryOrder(slug, products.Guioza, "Ana", 2);
 
   await loginThroughForm(page, email);
   await page.goto("/painel/delivery");
@@ -93,4 +99,21 @@ test("a equipe vê o endereço e a taxa no painel e aceita a entrega", async ({ 
   await card.getByRole("button", { name: /Aceitar · pronto às \d\d:\d\d/ }).click();
   const cooking = page.getByRole("region", { name: "Em preparo" }).getByRole("article", { name: /entrega, Ana/ });
   await expect(cooking).toContainText("Avenida Paulista, 1000");
+
+  // A cozinha termina; a equipe entrega ao motoboy e, na volta, marca a entrega (D2.3).
+  await kitchenFinishes(request, auth);
+  const ready = page.getByRole("region", { name: "Prontos" }).getByRole("article", { name: /entrega, Ana/ });
+  await ready.getByRole("button", { name: "Saiu para entrega" }).click();
+  await expect(ready).toContainText(/saiu às \d\d:\d\d/);
+
+  const anaPage = await page.context().newPage();
+  await anaPage.goto(`/p/${ana}`);
+  await expect(anaPage.getByRole("status")).toContainText("Saiu para entrega");
+  await expect(anaPage.getByText(/Saiu às \d\d:\d\d\. O entregador está a caminho\./)).toBeVisible();
+
+  await ready.getByRole("button", { name: "Entregue e recebido" }).click();
+  await expect(ready).toHaveCount(0);
+  await anaPage.reload();
+  await expect(anaPage.getByText("Pedido entregue. Bom apetite!")).toBeVisible();
+  await expect(anaPage.getByText(/R\$\s56,80/)).toBeVisible();
 });

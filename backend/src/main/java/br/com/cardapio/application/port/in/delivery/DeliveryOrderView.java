@@ -32,6 +32,7 @@ public record DeliveryOrderView(
         Instant placedAt,
         Instant acceptedAt,
         Instant readyAt,
+        Instant dispatchedAt,
         Instant finishedAt,
         Instant refusedAt,
         String refusalReason,

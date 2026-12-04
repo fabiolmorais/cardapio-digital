@@ -1,21 +1,8 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API_URL, loginThroughForm, openMenu } from "./support/account";
-import { placePickupOrder, restaurantWithDelivery } from "./support/delivery";
+import { expect, test } from "@playwright/test";
+import { loginThroughForm, openMenu } from "./support/account";
+import { kitchenFinishes, placePickupOrder, restaurantWithDelivery } from "./support/delivery";
 
 test.describe.configure({ timeout: 120_000 });
-
-/** A cozinha faz tudo o que está na fila (pela API, como a tela da cozinha faria). */
-async function kitchenFinishes(request: APIRequestContext, auth: Record<string, string>) {
-  const queue = await request.get(`${API_URL}/api/v1/order-items`, { headers: auth, params: { page: 0, size: 100 } });
-  expect(queue.status()).toBe(200);
-  for (const item of (await queue.json()).content as { id: string }[]) {
-    for (const step of ["start", "ready"]) {
-      expect((await request.post(`${API_URL}/api/v1/order-items/${item.id}/${step}`, { headers: auth })).status()).toBe(
-        204,
-      );
-    }
-  }
-}
 
 test("a equipe aceita, recusa e entrega os pedidos de retirada no painel Delivery", async ({ page, request }) => {
   const { slug, email, auth, products } = await restaurantWithDelivery(request);

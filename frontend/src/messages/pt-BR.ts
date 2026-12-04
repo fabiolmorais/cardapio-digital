@@ -375,6 +375,11 @@ export const messages = {
       receive: (payment: string) => `Receber: ${payment}`,
       pickUp: "Recebi e entreguei ao cliente",
       pickingUp: "Entregando…",
+      outSince: (time: string) => `saiu às ${time}`,
+      dispatch: "Saiu para entrega",
+      dispatching: "Saindo…",
+      deliver: "Entregue e recebido",
+      delivering: "Confirmando…",
       refuseDialog: {
         title: (number: number) => `Recusar o pedido nº ${number}?`,
         text: (name: string) =>

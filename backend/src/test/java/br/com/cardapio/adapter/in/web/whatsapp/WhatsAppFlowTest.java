@@ -353,6 +353,55 @@ class WhatsAppFlowTest {
     }
 
     @Test
+    void theDeliveryCustomerHearsWhenTheOrderLeavesAndArrives() throws Exception {
+        customerWrites(sakura, "Oi");
+        Cookie cookie = send("POST", null, base(sakura) + "/customer-links",
+                "{\"token\":\"%s\"}".formatted(link(outbox().getFirst()).group(2))).getResponse()
+                .getCookie(CUSTOMER_COOKIE);
+        // A entrega ligada (D2.2), com o ponto de saída na Sé, e um endereço com o pino perto dele.
+        assertThat(send("PUT", sakura.owner(), "/api/v1/delivery-settings/area", """
+                {"delivers":true,"minimumOrderCents":0,"payOnDelivery":["PIX"],
+                 "origin":{"latitude":-23.5505,"longitude":-46.6333},"bands":[{"upToMeters":5000,"feeCents":600}]}
+                """)).hasStatusOk();
+        MvcTestResult address = send("POST", null, base(sakura) + "/addresses", """
+                {"address":{"postalCode":"01310100","street":"Avenida Paulista","number":"1000",
+                 "neighborhood":"Bela Vista","city":"São Paulo","state":"SP"},
+                 "pin":{"latitude":-23.5405,"longitude":-46.6333}}""", cookie);
+        assertThat(address).hasStatus(HttpStatus.CREATED);
+        MvcTestResult placed = send("POST", null, base(sakura) + "/orders", """
+                {"kind":"DELIVERY","addressId":"%s","items":[{"productId":"%s","quantity":1}],"payment":"PIX"}
+                """.formatted(json(address, "$.id"), guioza), cookie);
+        assertThat(placed).hasStatus(HttpStatus.CREATED);
+        String token = json(placed, "$.token");
+        UUID orderId = jdbc.queryForObject("SELECT id FROM delivery_order WHERE public_token = ?", UUID.class, token);
+        int before = outbox().size();
+
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + orderId + "/accept",
+                "{\"prepMinutes\":20}")).hasStatus(HttpStatus.NO_CONTENT);
+        List<String> sent = outboxUntil(s -> s.size() > before);
+        assertThat(sent.getFirst()).contains("para entregar. Sai para a entrega por volta das").endsWith("/p/" + token);
+
+        // Pronto, na entrega, não avisa: o próximo aviso é a saída.
+        List<String> items = JsonPath.read(send("GET", sakura.owner(), "/api/v1/order-items", null).getResponse()
+                .getContentAsString(), "$.content[*].id");
+        for (String item : items) {
+            assertThat(send("POST", sakura.owner(), "/api/v1/order-items/" + item + "/ready", null))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+        }
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + orderId + "/dispatch", null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        sent = outboxUntil(s -> s.size() > before + 1);
+        assertThat(sent.getFirst()).startsWith("Sakura Sushi: o seu pedido nº")
+                .contains("saiu para a entrega").endsWith("/p/" + token);
+
+        assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + orderId + "/deliver", null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        sent = outboxUntil(s -> s.size() > before + 2);
+        assertThat(sent.getFirst()).endsWith("entregue. Bom apetite!");
+        assertThat(outbox()).hasSize(before + 3);
+    }
+
+    @Test
     void outsideThe24HourWindowNoNoticeGoes() throws Exception {
         customerWrites(sakura, "Oi");
         Cookie cookie = send("POST", null, base(sakura) + "/customer-links",

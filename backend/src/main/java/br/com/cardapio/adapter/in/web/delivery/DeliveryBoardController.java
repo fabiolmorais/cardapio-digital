@@ -94,6 +94,36 @@ class DeliveryBoardController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/api/v1/delivery-orders/{id}/dispatch")
+    @PreAuthorize("hasAnyRole('OWNER', 'MANAGER', 'STAFF')")
+    @Operation(operationId = "dispatchDeliveryOrder",
+            summary = "\"Saiu para entrega\": o pedido pronto sai com o motoboy, e o cliente é avisado")
+    @ApiResponse(responseCode = "204", description = "Saiu")
+    @ApiResponse(responseCode = "404", description = "Não é um pedido deste restaurante",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Não é de entrega, ainda não está pronto, ou já saiu",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<Void> dispatch(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        var user = AuthenticatedUser.from(jwt);
+        manage.dispatch(user.establishmentId(), new DeliveryOrderId(id), user.userId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/api/v1/delivery-orders/{id}/deliver")
+    @PreAuthorize("hasAnyRole('OWNER', 'MANAGER', 'STAFF')")
+    @Operation(operationId = "deliverDeliveryOrder",
+            summary = "\"Entregue\": a entrega termina e a comanda fecha com o pagamento do cliente e a taxa")
+    @ApiResponse(responseCode = "204", description = "Entregue")
+    @ApiResponse(responseCode = "404", description = "Não é um pedido deste restaurante",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Ainda não saiu para a entrega, ou já terminou",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    ResponseEntity<Void> deliver(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        var user = AuthenticatedUser.from(jwt);
+        manage.deliver(user.establishmentId(), new DeliveryOrderId(id), user.userId());
+        return ResponseEntity.noContent().build();
+    }
+
     @PutMapping("/api/v1/delivery-settings/paused")
     @PreAuthorize("hasAnyRole('OWNER', 'MANAGER', 'STAFF')")
     @Operation(operationId = "pauseDelivery", summary = "Pausa (ou retoma) os pedidos novos do delivery")

@@ -29,6 +29,7 @@ import java.util.Set;
  * @param deliveryFee  a taxa de entrega da faixa, no envio; zero na retirada
  * @param destination  para onde entregar; null na retirada
  * @param prepMinutes  o tempo de preparo combinado: o padrão do restaurante no envio; o aceite pode mudar
+ * @param dispatchedAt quando saiu para a entrega; null na retirada e antes de sair
  * @param finishedAt   quando foi entregue ou retirado
  */
 public record DeliveryOrder(
@@ -49,6 +50,7 @@ public record DeliveryOrder(
         Instant placedAt,
         Instant acceptedAt,
         Instant readyAt,
+        Instant dispatchedAt,
         Instant finishedAt,
         Instant refusedAt,
         Instant canceledAt,
@@ -86,7 +88,7 @@ public record DeliveryOrder(
         requirePayment(payment, settings.payOnPickup(), "na retirada", changeFor, total);
         return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
                 DeliveryKind.PICKUP, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total, Money.ZERO,
-                null, settings.prepMinutes(), now, null, null, null, null, null, null);
+                null, settings.prepMinutes(), now, null, null, null, null, null, null, null);
     }
 
     /**
@@ -105,7 +107,7 @@ public record DeliveryOrder(
         requirePayment(payment, area.payOnDelivery(), "na entrega", changeFor, total.plus(fee));
         return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
                 DeliveryKind.DELIVERY, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total, fee,
-                destination, settings.prepMinutes(), now, null, null, null, null, null, null);
+                destination, settings.prepMinutes(), now, null, null, null, null, null, null, null);
     }
 
     private static void requirePayment(PaymentMethod payment, Set<PaymentMethod> accepted, String where,
@@ -151,7 +153,7 @@ public record DeliveryOrder(
         return with(DeliveryStatus.REFUSED, prepMinutes, acceptedAt, readyAt, finishedAt, now, text);
     }
 
-    /** A cozinha terminou todos os itens: o pedido espera o cliente (ou o entregador, na D2). */
+    /** A cozinha terminou todos os itens: o pedido espera o cliente (ou o motoboy, na entrega). */
     public DeliveryOrder markReady(Instant now) {
         require(DeliveryStatus.ACCEPTED, "Este pedido não está em preparo");
         return with(DeliveryStatus.READY, prepMinutes, acceptedAt, now, finishedAt, refusedAt, refusalReason);
@@ -164,6 +166,28 @@ public record DeliveryOrder(
         }
         require(DeliveryStatus.READY, "Este pedido ainda não está pronto");
         return with(DeliveryStatus.PICKED_UP, prepMinutes, acceptedAt, readyAt, now, refusedAt, refusalReason);
+    }
+
+    /** O pedido de entrega saiu com o motoboy. Só o que está pronto. */
+    public DeliveryOrder dispatch(Instant now) {
+        if (kind != DeliveryKind.DELIVERY) {
+            throw new DeliveryOrderStateException("Este pedido é de retirada, não de entrega");
+        }
+        require(DeliveryStatus.READY, "Este pedido ainda não está pronto");
+        return with(DeliveryStatus.OUT_FOR_DELIVERY, prepMinutes, acceptedAt, readyAt, now, finishedAt, refusedAt,
+                refusalReason);
+    }
+
+    /** O motoboy entregou e recebeu: o pedido de entrega termina. Só o que saiu para a entrega. */
+    public DeliveryOrder deliver(Instant now) {
+        require(DeliveryStatus.OUT_FOR_DELIVERY, "Este pedido ainda não saiu para a entrega");
+        return with(DeliveryStatus.DELIVERED, prepMinutes, acceptedAt, readyAt, dispatchedAt, now, refusedAt,
+                refusalReason);
+    }
+
+    /** O que o cliente paga, com os itens de agora: os itens mais a taxa de entrega. */
+    public Money amountDue(Money itemsNow) {
+        return itemsNow.plus(deliveryFee);
     }
 
     /**
@@ -184,8 +208,14 @@ public record DeliveryOrder(
 
     private DeliveryOrder with(DeliveryStatus newStatus, int minutes, Instant accepted, Instant ready,
                                Instant finished, Instant refused, String reason) {
+        return with(newStatus, minutes, accepted, ready, dispatchedAt, finished, refused, reason);
+    }
+
+    private DeliveryOrder with(DeliveryStatus newStatus, int minutes, Instant accepted, Instant ready,
+                               Instant dispatched, Instant finished, Instant refused, String reason) {
         return new DeliveryOrder(id, establishmentId, tabId, orderId, customerId, kind, newStatus, publicToken,
-                payment, changeFor, total, deliveryFee, destination, minutes, placedAt, accepted, ready, finished, refused, canceledAt, reason);
+                payment, changeFor, total, deliveryFee, destination, minutes, placedAt, accepted, ready, dispatched,
+                finished, refused, canceledAt, reason);
     }
 
     /** A previsão de ficar pronto: depois do aceite, o tempo de preparo combinado; antes, null. */
