@@ -60,4 +60,9 @@ public final class NoDeliveryOrders implements DeliveryOrderPort {
     public long countPlacedSince(EstablishmentId establishmentId, Instant since) {
         return 0;
     }
+
+    @Override
+    public int forgetPointsPlacedBefore(Instant cutoff) {
+        return 0;
+    }
 }

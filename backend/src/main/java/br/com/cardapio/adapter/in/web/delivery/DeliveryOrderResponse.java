@@ -32,9 +32,14 @@ record DeliveryOrderResponse(
         @Schema(description = "O motivo da recusa, escrito pelo restaurante") String refusalReason,
         @Schema(description = "A previsão de ficar pronto, depois do aceite") Instant readyBy,
         @Schema(description = "Onde buscar, na retirada") String pickupAddress,
+        @Schema(description = "Para onde entregar, na entrega", example = "Rua de Teste 100, 1000, apto 31 - Centro, "
+                + "São Paulo/SP") String deliveryAddress,
+        @Schema(description = "O ponto de referência da entrega") String addressReference,
         @Schema(requiredMode = REQUIRED) PaymentMethod payment,
         Long changeForCents,
-        @Schema(requiredMode = REQUIRED) long totalCents,
+        @Schema(requiredMode = REQUIRED, description = "A taxa de entrega; 0 na retirada", example = "700")
+        long deliveryFeeCents,
+        @Schema(requiredMode = REQUIRED, description = "O que o cliente paga: os itens mais a taxa") long totalCents,
         @Schema(requiredMode = REQUIRED) List<Item> items
 ) {
 
@@ -53,7 +58,8 @@ record DeliveryOrderResponse(
         String accent = o.theme() == Theme.DARK ? o.color().textOnDark() : o.color().textOnLight();
         return new DeliveryOrderResponse(o.establishmentName(), o.theme(), o.color().primary(), accent, o.number(),
                 o.kind(), o.status(), o.placedAt(), o.acceptedAt(), o.readyAt(), o.finishedAt(), o.refusedAt(),
-                o.refusalReason(), o.readyBy(), o.pickupAddress(), o.payment(), o.changeForCents(), o.totalCents(),
+                o.refusalReason(), o.readyBy(), o.pickupAddress(), o.deliveryAddress(), o.addressReference(), o.payment(),
+                o.changeForCents(), o.deliveryFeeCents(), o.totalCents(),
                 o.items().stream().map(i -> new Item(i.quantity(), i.name(), ChoicesResponse.from(i.choices()),
                         i.note(), i.unitPriceCents(), i.canceled())).toList());
     }

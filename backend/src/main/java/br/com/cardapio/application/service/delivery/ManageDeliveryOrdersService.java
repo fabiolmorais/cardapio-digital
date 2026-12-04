@@ -105,8 +105,9 @@ public class ManageDeliveryOrdersService implements ManageDeliveryOrdersUseCase 
         return new DeliveryBoard.Order(o.id(), entry.number(), o.kind(), o.status(), entry.customerName(),
                 entry.customerPhone(), entry.finishedOrders(), o.placedAt(), o.acceptedAt(), o.readyBy(), o.readyAt(),
                 o.prepMinutes(), o.payment(), o.changeFor() == null ? null : o.changeFor().cents(),
-                // O total de agora: um item cancelado pela cozinha sai da conta.
-                items.isEmpty() ? o.total().cents() : Tab.totalOf(items).cents(), items.stream()
+                o.deliveryFee().cents(), o.destination(),
+                // O total de agora: um item cancelado pela cozinha sai da conta; a taxa continua.
+                (items.isEmpty() ? o.total() : Tab.totalOf(items)).plus(o.deliveryFee()).cents(), items.stream()
                         .map(i -> new DeliveryBoard.Item(i.quantity(), i.productName(), i.choices(), i.note(),
                                 i.unitPrice().cents(), i.status()))
                         .toList());

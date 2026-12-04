@@ -31,6 +31,9 @@ test("o dono liga a entrega, marca o ponto de saída e as faixas", async ({ page
   await section.getByRole("button", { name: "Adicionar faixa" }).click();
   await section.getByLabel("Até (km)").nth(1).fill("6,5");
   await section.getByLabel("Taxa (R$)").nth(1).fill("9");
+  // O pedido mínimo e as formas de pagamento na entrega (D2.2): sem o cartão com o motoboy.
+  await section.getByLabel("Pedido mínimo para entrega (R$)").fill("30");
+  await section.getByRole("checkbox", { name: "Cartão na maquininha" }).uncheck();
   await section.getByRole("button", { name: "Salvar a entrega" }).click();
   await expect(section.getByText("Entrega salva.")).toBeVisible();
 
@@ -41,17 +44,27 @@ test("o dono liga a entrega, marca o ponto de saída e as faixas", async ({ page
     { upToMeters: 2000, feeCents: 500 },
     { upToMeters: 6500, feeCents: 900 },
   ]);
+  expect(area.minimumOrderCents).toBe(3000);
+  expect(area.payOnDelivery).toEqual(["PIX", "CASH"]);
 
   await page.reload();
   await expect(section.getByLabel("Até (km)").nth(1)).toHaveValue("6,5");
   await expect(section.getByLabel("Taxa (R$)").first()).toHaveValue("5,00");
+  await expect(section.getByLabel("Pedido mínimo para entrega (R$)")).toHaveValue("30,00");
+  await expect(section.getByRole("checkbox", { name: "Cartão na maquininha" })).not.toBeChecked();
 });
 
 test("o cliente salva o endereço com o pino e vê a taxa", async ({ page, request }) => {
   const { slug, auth } = await restaurantWithDelivery(request);
   const saved = await request.put(`${API_URL}/api/v1/delivery-settings/area`, {
     headers: auth,
-    data: { delivers: true, origin: SE, bands: [{ upToMeters: 10000, feeCents: 700 }] },
+    data: {
+      delivers: true,
+      origin: SE,
+      bands: [{ upToMeters: 10000, feeCents: 700 }],
+      minimumOrderCents: 0,
+      payOnDelivery: ["PIX"],
+    },
   });
   expect(saved.status()).toBe(200);
   const phone = `119${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;

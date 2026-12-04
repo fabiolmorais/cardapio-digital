@@ -20,6 +20,9 @@ import {
 const t = messages.deliverySettings.area;
 /** O mesmo limite do back. */
 const MAX_BANDS = 10;
+const MAX_MINIMUM_CENTS = 100_000;
+const PAYMENTS = ["PIX", "CARD", "CASH"] as const;
+type Payment = (typeof PAYMENTS)[number];
 
 /** O Leaflet só existe no navegador e só quando há um ponto: carregado à parte, depois do resto. */
 const PinMap = dynamic(() => import("@/features/maps/pin-map"), {
@@ -33,8 +36,9 @@ type Point = { latitude: number; longitude: number };
 const km = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 /**
- * Gestão · Delivery · Entrega (ADR 0016, seção 4; D2.1): ligar a entrega, marcar de onde o motoboy sai
- * e as faixas de taxa pela distância da rota. Fica dentro do formulário do delivery, mas salva à parte
+ * Gestão · Delivery · Entrega (ADR 0016, seção 4; D2.1 e D2.2): ligar a entrega, marcar de onde o
+ * motoboy sai, as faixas de taxa pela distância da rota, o pedido mínimo e as formas de pagamento na
+ * entrega. Fica dentro do formulário do delivery, mas salva à parte
  * (botões, não outro formulário), como o WhatsApp.
  */
 export function DeliveryAreaSettings({ pickupAddress }: { pickupAddress: string }) {
@@ -73,12 +77,21 @@ function AreaForm({ area, pickupAddress }: { area: DeliveryArea; pickupAddress: 
   const [address, setAddress] = useState(pickupAddress);
   const [rows, setRows] = useState<BandRow[]>(() => toRows(area));
   const [nextKey, setNextKey] = useState(area.bands.length);
+  const [minimum, setMinimum] = useState(area.minimumOrderCents ? centsToInput(area.minimumOrderCents) : "");
+  const [payments, setPayments] = useState<Payment[]>(area.payOnDelivery);
   const [saved, setSaved] = useState(false);
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<string | null>(null);
 
   function changed() {
     setSaved(false);
-    setInvalid(false);
+    setInvalid(null);
+  }
+
+  function togglePayment(payment: Payment, on: boolean) {
+    changed();
+    setPayments((current) =>
+      on ? PAYMENTS.filter((p) => p === payment || current.includes(p)) : current.filter((p) => p !== payment),
+    );
   }
 
   const locate = useMutation({
@@ -97,6 +110,8 @@ function AreaForm({ area, pickupAddress }: { area: DeliveryArea; pickupAddress: 
       setOrigin(data.origin ?? null);
       setRows(toRows(data));
       setNextKey(data.bands.length);
+      setMinimum(data.minimumOrderCents ? centsToInput(data.minimumOrderCents) : "");
+      setPayments(data.payOnDelivery);
       setSaved(true);
     },
   });
@@ -104,10 +119,15 @@ function AreaForm({ area, pickupAddress }: { area: DeliveryArea; pickupAddress: 
   function submit() {
     const bands = rows.map((row) => ({ upToMeters: toMeters(row.km), feeCents: parseCents(row.fee) ?? 0 }));
     if (bands.some((b) => Number.isNaN(b.upToMeters) || Number.isNaN(b.feeCents))) {
-      setInvalid(true);
+      setInvalid(t.bandInvalid);
       return;
     }
-    save.mutate({ delivers, origin: origin ?? undefined, bands });
+    const minimumOrderCents = minimum.trim() === "" ? 0 : (parseCents(minimum) ?? Number.NaN);
+    if (Number.isNaN(minimumOrderCents) || minimumOrderCents < 0 || minimumOrderCents > MAX_MINIMUM_CENTS) {
+      setInvalid(t.minimumInvalid);
+      return;
+    }
+    save.mutate({ delivers, origin: origin ?? undefined, bands, minimumOrderCents, payOnDelivery: payments });
   }
 
   function addRow() {
@@ -258,9 +278,55 @@ function AreaForm({ area, pickupAddress }: { area: DeliveryArea; pickupAddress: 
         )}
       </div>
 
+      <div role="group" aria-labelledby={`${id}rules`} className="flex flex-col gap-3 border-t border-border pt-4">
+        <h3 id={`${id}rules`} className="font-semibold">
+          {t.rules}
+        </h3>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`${id}minimum`} className="text-muted-foreground">
+            {t.minimum}
+          </Label>
+          <Input
+            id={`${id}minimum`}
+            value={minimum}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0,00"
+            aria-describedby={`${id}minimumHint`}
+            onChange={(event) => {
+              changed();
+              setMinimum(event.target.value);
+            }}
+            className="h-11 w-32"
+          />
+          <span id={`${id}minimumHint`} className="text-sm text-muted-foreground">
+            {t.minimumHint}
+          </span>
+        </div>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm text-muted-foreground">{t.payments}</legend>
+          <div className="flex flex-wrap gap-2">
+            {PAYMENTS.map((payment) => (
+              <label
+                key={payment}
+                className="flex h-11 items-center gap-2 rounded-full bg-muted px-4 text-sm font-medium"
+              >
+                <input
+                  type="checkbox"
+                  checked={payments.includes(payment)}
+                  onChange={(event) => togglePayment(payment, event.target.checked)}
+                  className="size-4 accent-primary"
+                />
+                {t.pay[payment]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
       {invalid && (
         <p role="alert" className="text-sm text-destructive">
-          {t.bandInvalid}
+          {invalid}
         </p>
       )}
       {save.isError && (

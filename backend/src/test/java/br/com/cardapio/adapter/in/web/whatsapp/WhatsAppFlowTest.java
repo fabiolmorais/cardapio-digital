@@ -320,7 +320,7 @@ class WhatsAppFlowTest {
 
         // Pede e acompanha pelo WhatsApp: aceito, pronto.
         MvcTestResult placed = send("POST", null, base(sakura) + "/orders", """
-                {"items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
+                {"kind":"PICKUP","items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
         assertThat(placed).hasStatus(HttpStatus.CREATED);
         String token = json(placed, "$.token");
         UUID orderId = jdbc.queryForObject("SELECT id FROM delivery_order WHERE public_token = ?", UUID.class, token);
@@ -342,7 +342,7 @@ class WhatsAppFlowTest {
 
         // Recusado: o motivo vai junto.
         MvcTestResult second = send("POST", null, base(sakura) + "/orders", """
-                {"items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
+                {"kind":"PICKUP","items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
         UUID secondId = jdbc.queryForObject("SELECT id FROM delivery_order WHERE public_token = ?", UUID.class,
                 json(second, "$.token"));
         assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + secondId + "/refuse",
@@ -362,7 +362,7 @@ class WhatsAppFlowTest {
                 UPDATE whatsapp_conversation SET last_inbound_at = last_inbound_at - INTERVAL '25 hours'
                  WHERE establishment_id = ?""", sakura.establishmentId());
         MvcTestResult placed = send("POST", null, base(sakura) + "/orders", """
-                {"items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
+                {"kind":"PICKUP","items":[{"productId":"%s","quantity":1}],"payment":"PIX"}""".formatted(guioza), cookie);
         UUID orderId = jdbc.queryForObject("SELECT id FROM delivery_order WHERE public_token = ?", UUID.class,
                 json(placed, "$.token"));
         assertThat(send("POST", sakura.owner(), "/api/v1/delivery-orders/" + orderId + "/accept",

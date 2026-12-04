@@ -56,6 +56,12 @@ FROM alvo a WHERE c.establishment_id = a.establishment_id;
 
 DELETE FROM customer_session s USING alvo a WHERE s.establishment_id = a.establishment_id;
 
+-- A cópia do endereço nos pedidos de entrega (D2.2) vira um texto fixo; o ponto sai. A distância e a
+-- taxa ficam: não identificam ninguém, e as vendas continuam batendo.
+UPDATE delivery_order d SET address_text = 'Endereço anonimizado', address_reference = NULL,
+                            customer_address_id = NULL, latitude = NULL, longitude = NULL
+FROM alvo a WHERE d.establishment_id = a.establishment_id AND d.address_text IS NOT NULL;
+
 -- Os endereços de entrega salvos (D2.1): o endereço e o pino são do cliente.
 DELETE FROM customer_address c USING alvo a WHERE c.establishment_id = a.establishment_id;
 

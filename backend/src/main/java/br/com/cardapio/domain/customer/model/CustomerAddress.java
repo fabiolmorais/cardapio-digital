@@ -79,6 +79,12 @@ public record CustomerAddress(
                 createdAt, lastUsedAt);
     }
 
+    /** Um pedido foi para este endereço: ele sobe para o topo da lista. */
+    public CustomerAddress usedAt(Instant now) {
+        return new CustomerAddress(id, establishmentId, customerId, lines, pin, pinConfirmedAt, routeDistanceMeters,
+                active, createdAt, now);
+    }
+
     /** O cliente tirou o endereço da lista: sai também o pino. */
     public CustomerAddress remove() {
         return new CustomerAddress(id, establishmentId, customerId, lines, null, null, null, false, createdAt,

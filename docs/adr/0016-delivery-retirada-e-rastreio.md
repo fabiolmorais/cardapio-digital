@@ -52,6 +52,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - pagamento na entrega só para clientes com pedido entregue antes (opcional, contra trote);
   - aceite automático.
 - O cardápio é o mesmo do salão, com os mesmos preços. O produto ganha **"disponível no delivery"**, para o que não viaja bem. Preço próprio do delivery fica para depois.
+- **Na D2.2 (04/12/2026):**
+  - o pedido mínimo e as formas de pagamento na entrega ficaram na área de entrega (`delivery_area`, seção 4), ao lado das faixas, e não em `delivery_settings`: são regras só da entrega, e a retirada continua com as formas dela e sem mínimo. O mínimo conta só os itens, sem a taxa;
+  - a opção contra trote vale para as duas: pagar na entrega ou na retirada só quem já recebeu um pedido;
+  - o troco é sobre o total com a taxa;
+  - o pedido guarda a cópia do endereço em texto (com o complemento e a referência), o ponto, a distância e a taxa daquela hora. O total da página do pedido e do painel é o dos itens de agora (um item cancelado sai) mais a taxa;
+  - o ponto copiado no pedido segue a mesma regra do pino (seção 5): sai depois de 30 dias, e o texto fica. Na anonimização, o texto vira "Endereço anonimizado".
 
 ### 3. O cliente se identifica pelo telefone
 

@@ -53,4 +53,10 @@ public interface DeliveryOrderPort {
 
     /** Quantos pedidos chegaram depois do instante (o "5 pedidos hoje" do painel). */
     long countPlacedSince(EstablishmentId establishmentId, Instant since);
+
+    /**
+     * Os pontos dos pedidos de entrega enviados antes do corte saem (os 30 dias dos termos do Google); o
+     * endereço escrito fica. Vale para todos os restaurantes: é a tarefa agendada de retenção.
+     */
+    int forgetPointsPlacedBefore(Instant cutoff);
 }

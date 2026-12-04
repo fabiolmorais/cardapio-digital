@@ -3,6 +3,7 @@ package br.com.cardapio.adapter.in.web.delivery;
 import br.com.cardapio.adapter.in.web.shared.AuthenticatedUser;
 import br.com.cardapio.application.port.in.delivery.ManageDeliveryAreaUseCase;
 import br.com.cardapio.application.port.in.delivery.UpdateDeliveryAreaCommand;
+import br.com.cardapio.domain.shared.model.Money;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -57,12 +58,13 @@ class DeliveryAreaController {
     @Operation(operationId = "updateDeliveryArea",
             summary = "Troca a entrega; mudar o ponto de saída recalcula as distâncias dos endereços")
     @ApiResponse(responseCode = "200", description = "Salva")
-    @ApiResponse(responseCode = "400", description = "Entregar sem o ponto ou sem faixa, faixas repetidas",
+    @ApiResponse(responseCode = "400", description = "Entregar sem o ponto, sem faixa ou sem forma de pagamento; faixas repetidas",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     DeliveryAreaBody update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeliveryAreaBody body) {
         return DeliveryAreaBody.from(areas.update(new UpdateDeliveryAreaCommand(
                 AuthenticatedUser.from(jwt).establishmentId(), body.delivers(),
-                body.origin() == null ? null : body.origin().toPoint(), body.toBands())));
+                body.origin() == null ? null : body.origin().toPoint(), body.toBands(),
+                Money.ofCents(body.minimumOrderCents()), body.payOnDelivery())));
     }
 
     @PostMapping("/locate")

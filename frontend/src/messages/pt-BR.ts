@@ -352,6 +352,10 @@ export const messages = {
         ready: "Nada esperando o cliente.",
       },
       kind: { PICKUP: "Retira", DELIVERY: "Entrega" },
+      deliveryFee: "Taxa de entrega",
+      free: "Grátis",
+      destination: (distance: string) => `Entregar em (${distance} pela rota)`,
+      reference: (text: string) => `Referência: ${text}`,
       orderLabel: (number: number, kind: string, name: string) => `Pedido nº ${number}, ${kind}, ${name}`,
       customer: (phone: string, finished: number) =>
         [phone, finished === 0 ? "primeiro pedido" : finished === 1 ? "1 pedido" : `${finished} pedidos`]
@@ -953,7 +957,7 @@ export const messages = {
       pay: { PIX: "Pix do restaurante", CARD: "Cartão na maquininha", CASH: "Dinheiro" },
       autoAccept: "Aceitar os pedidos sozinho",
       autoAcceptHint: "O pedido vai direto para a cozinha, com o tempo padrão.",
-      knownOnly: "Pagar na retirada só quem já pediu",
+      knownOnly: "Pagar na entrega ou na retirada só quem já pediu",
       knownOnlyHint: "Contra trote: o cliente novo paga online, quando houver o pagamento pelo app.",
     },
     hours: {
@@ -1002,6 +1006,12 @@ export const messages = {
       addBand: "Adicionar faixa",
       removeBand: (km: string) => `Tirar a faixa de até ${km} km`,
       bandInvalid: "Confira as faixas: a distância vai de 0,1 a 50 km, e a taxa, até R$ 200,00.",
+      rules: "Pedido e pagamento",
+      minimum: "Pedido mínimo para entrega (R$)",
+      minimumHint: "Só os itens, sem a taxa. Deixe vazio para não ter mínimo. A retirada não tem mínimo.",
+      minimumInvalid: "Confira o pedido mínimo: vai até R$ 1.000,00.",
+      payments: "Formas de pagamento na entrega",
+      pay: { PIX: "Pix do restaurante", CARD: "Cartão na maquininha", CASH: "Dinheiro" },
       save: "Salvar a entrega",
       saving: "Salvando…",
       saved: "Entrega salva.",

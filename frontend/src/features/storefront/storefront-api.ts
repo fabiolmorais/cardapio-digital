@@ -97,13 +97,20 @@ export async function pollWhatsAppConfirmation(slug: string, pollToken: string):
 }
 
 /** Envia a sacola: só o produto, a quantidade, a observação e as escolhas; o back copia nome e preço. */
+export type DeliveryKind = PlaceOrderBody["kind"];
+
+/** Envia a sacola: para entregar no endereço salvo (addressId) ou para retirar no balcão. */
 export async function placeDeliveryOrder(
   slug: string,
+  kind: DeliveryKind,
+  addressId: string | null,
   lines: Pick<CartLine, "productId" | "quantity" | "note" | "variantId" | "options">[],
   payment: PaymentMethod,
   changeForCents: number | null,
 ): Promise<Placed> {
   const body: PlaceOrderBody = {
+    kind,
+    addressId: addressId ?? undefined,
     items: lines.map((l) => ({
       productId: l.productId,
       quantity: l.quantity,

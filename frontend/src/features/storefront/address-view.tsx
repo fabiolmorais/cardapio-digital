@@ -3,6 +3,7 @@
 import { ChevronLeft, MapPin, Plus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { MesaNotice } from "@/features/table/mesa-notice";
 import { formatCents, formatDistance } from "@/lib/format";
@@ -72,8 +73,19 @@ export function quoteText(address: DeliveryAddress): string {
  * endereço: o CEP traz a rua, o cliente completa o número, vê o ponto no mapa e confirma o pino. É por
  * ele que a distância pela rota (e a taxa) é calculada. O pino vale 30 dias; depois, o cliente só
  * confirma no mapa de novo.
+ *
+ * @param backToBag veio da sacola: o endereço confirmado (em que o restaurante entrega) volta para ela
  */
-export function AddressView({ slug, storefront }: { slug: string; storefront: Storefront }) {
+export function AddressView({
+  slug,
+  storefront,
+  backToBag = false,
+}: {
+  slug: string;
+  storefront: Storefront;
+  backToBag?: boolean;
+}) {
+  const router = useRouter();
   const [customer, setCustomer] = useState<DeliveryCustomer | null>(null);
   const [addresses, setAddresses] = useState<DeliveryAddress[] | null>(null);
   const [step, setStep] = useState<"list" | "form" | "pin">("list");
@@ -118,6 +130,10 @@ export function AddressView({ slug, storefront }: { slug: string; storefront: St
       const saved = pin.addressId
         ? await repinAddress(slug, pin.addressId, pin.point)
         : await addAddress(slug, pin.lines, pin.point);
+      if (backToBag && saved.status === "DELIVERS") {
+        router.push(`${bag}?endereco=${saved.id}`);
+        return;
+      }
       setAddresses((current) => [saved, ...(current ?? []).filter((a) => a.id !== saved.id)]);
       setNotice(quoteText(saved));
       setLines(EMPTY);

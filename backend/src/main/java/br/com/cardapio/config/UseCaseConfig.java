@@ -1066,8 +1066,9 @@ class UseCaseConfig {
     }
 
     @Bean
-    ForgetExpiredPinsUseCase forgetExpiredPinsUseCase(CustomerAddressPort customerAddressPort, Clock clock) {
-        return new ForgetExpiredPinsService(customerAddressPort, clock);
+    ForgetExpiredPinsUseCase forgetExpiredPinsUseCase(CustomerAddressPort customerAddressPort,
+                                                      DeliveryOrderPort deliveryOrderPort, Clock clock) {
+        return new ForgetExpiredPinsService(customerAddressPort, deliveryOrderPort, clock);
     }
 
     @Bean
@@ -1147,13 +1148,16 @@ class UseCaseConfig {
                                                         SubscriptionPort subscriptionPort,
                                                         CustomerSessionPort customerSessionPort,
                                                         CustomerPort customerPort, DeliveryOrderPort deliveryOrderPort,
-                                                        DeliveryPlacesPort deliveryPlacesPort, ProductPort productPort,
+                                                        DeliveryPlacesPort deliveryPlacesPort,
+                                                        DeliveryAreaPort deliveryAreaPort,
+                                                        CustomerAddressPort customerAddressPort,
+                                                        RoutingPort routingPort, ProductPort productPort,
                                                         ProductOptionsPort productOptionsPort, TabPort tabPort,
                                                         OrderPort orderPort, RandomTokenGenerator randomTokenGenerator,
                                                         EventPublisherPort eventPublisherPort, Clock clock) {
         return new PlaceDeliveryOrderService(storefrontPort, deliverySettingsPort, establishmentTimeZonePort,
                 subscriptionPort, customerSessionPort, customerPort, deliveryOrderPort, deliveryPlacesPort,
-                productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, eventPublisherPort, clock);
+                deliveryAreaPort, customerAddressPort, routingPort, productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, eventPublisherPort, clock);
     }
 
     @Bean

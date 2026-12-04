@@ -3,6 +3,7 @@ package br.com.cardapio.domain.delivery.model;
 import br.com.cardapio.domain.account.model.EstablishmentId;
 import br.com.cardapio.domain.call.model.PaymentMethod;
 import br.com.cardapio.domain.customer.model.CustomerId;
+import br.com.cardapio.domain.delivery.exception.BelowMinimumOrderException;
 import br.com.cardapio.domain.delivery.exception.DeliveryOrderStateException;
 import br.com.cardapio.domain.delivery.exception.PaymentNotAcceptedException;
 import br.com.cardapio.domain.shared.exception.InvalidValueException;
@@ -16,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * O pedido de delivery ou de retirada (ADR 0016, seção 2): uma comanda com um pedido, mais o que só o
@@ -23,7 +25,9 @@ import java.util.Objects;
  *
  * @param publicToken  o token aleatório da página pública do pedido (/p/{token})
  * @param changeFor    para quanto levar troco, no dinheiro; null sem troco
- * @param total        o total dos itens no envio (a taxa de entrega entra na D2)
+ * @param total        o total dos itens no envio, sem a taxa de entrega
+ * @param deliveryFee  a taxa de entrega da faixa, no envio; zero na retirada
+ * @param destination  para onde entregar; null na retirada
  * @param prepMinutes  o tempo de preparo combinado: o padrão do restaurante no envio; o aceite pode mudar
  * @param finishedAt   quando foi entregue ou retirado
  */
@@ -39,6 +43,8 @@ public record DeliveryOrder(
         PaymentMethod payment,
         Money changeFor,
         Money total,
+        Money deliveryFee,
+        DeliveryDestination destination,
         int prepMinutes,
         Instant placedAt,
         Instant acceptedAt,
@@ -60,7 +66,14 @@ public record DeliveryOrder(
         Objects.requireNonNull(publicToken);
         Objects.requireNonNull(payment);
         Objects.requireNonNull(total);
+        Objects.requireNonNull(deliveryFee);
         Objects.requireNonNull(placedAt);
+        if ((kind == DeliveryKind.DELIVERY) != (destination != null)) {
+            throw new IllegalArgumentException("Só o pedido de entrega tem o endereço");
+        }
+        if (kind == DeliveryKind.PICKUP && !deliveryFee.isZero()) {
+            throw new IllegalArgumentException("A retirada não tem taxa de entrega");
+        }
     }
 
     /**
@@ -70,19 +83,43 @@ public record DeliveryOrder(
     public static DeliveryOrder placePickup(EstablishmentId establishmentId, TabId tabId, OrderId orderId,
                                             CustomerId customerId, String publicToken, PaymentMethod payment,
                                             Money changeFor, Money total, DeliverySettings settings, Instant now) {
+        requirePayment(payment, settings.payOnPickup(), "na retirada", changeFor, total);
+        return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
+                DeliveryKind.PICKUP, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total, Money.ZERO,
+                null, settings.prepMinutes(), now, null, null, null, null, null, null);
+    }
+
+    /**
+     * O pedido para entregar no endereço, pagando ao motoboy (ADR 0016, seções 2 e 4). Os itens precisam
+     * chegar ao pedido mínimo; a taxa vem da faixa da distância; o troco é sobre os itens mais a taxa.
+     */
+    public static DeliveryOrder placeDelivery(EstablishmentId establishmentId, TabId tabId, OrderId orderId,
+                                              CustomerId customerId, String publicToken, PaymentMethod payment,
+                                              Money changeFor, Money total, Money fee, DeliveryDestination destination,
+                                              DeliverySettings settings, DeliveryArea area, Instant now) {
+        Objects.requireNonNull(destination, "o endereço é obrigatório na entrega");
+        Objects.requireNonNull(fee, "a taxa é obrigatória na entrega");
+        if (area.belowMinimum(total)) {
+            throw new BelowMinimumOrderException(area.minimumOrder());
+        }
+        requirePayment(payment, area.payOnDelivery(), "na entrega", changeFor, total.plus(fee));
+        return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
+                DeliveryKind.DELIVERY, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total, fee,
+                destination, settings.prepMinutes(), now, null, null, null, null, null, null);
+    }
+
+    private static void requirePayment(PaymentMethod payment, Set<PaymentMethod> accepted, String where,
+                                       Money changeFor, Money amount) {
         Objects.requireNonNull(payment, "forma de pagamento é obrigatória");
-        if (!settings.payOnPickup().contains(payment)) {
-            throw new PaymentNotAcceptedException("O restaurante não aceita esta forma de pagamento na retirada");
+        if (!accepted.contains(payment)) {
+            throw new PaymentNotAcceptedException("O restaurante não aceita esta forma de pagamento " + where);
         }
         if (changeFor != null && payment != PaymentMethod.CASH) {
             throw new PaymentNotAcceptedException("Troco só vale para o pagamento em dinheiro");
         }
-        if (changeFor != null && changeFor.cents() <= total.cents()) {
+        if (changeFor != null && changeFor.cents() <= amount.cents()) {
             throw new PaymentNotAcceptedException("O troco precisa ser para um valor acima do total do pedido");
         }
-        return new DeliveryOrder(DeliveryOrderId.newId(), establishmentId, tabId, orderId, customerId,
-                DeliveryKind.PICKUP, DeliveryStatus.RECEIVED, publicToken, payment, changeFor, total,
-                settings.prepMinutes(), now, null, null, null, null, null, null);
     }
 
     /** O tamanho do motivo da recusa, que o cliente lê. */
@@ -148,7 +185,7 @@ public record DeliveryOrder(
     private DeliveryOrder with(DeliveryStatus newStatus, int minutes, Instant accepted, Instant ready,
                                Instant finished, Instant refused, String reason) {
         return new DeliveryOrder(id, establishmentId, tabId, orderId, customerId, kind, newStatus, publicToken,
-                payment, changeFor, total, minutes, placedAt, accepted, ready, finished, refused, canceledAt, reason);
+                payment, changeFor, total, deliveryFee, destination, minutes, placedAt, accepted, ready, finished, refused, canceledAt, reason);
     }
 
     /** A previsão de ficar pronto: depois do aceite, o tempo de preparo combinado; antes, null. */

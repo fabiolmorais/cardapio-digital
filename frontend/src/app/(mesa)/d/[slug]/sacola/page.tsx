@@ -13,18 +13,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** "Sua sacola": os itens, a retirada, o pagamento e o envio. */
-export default function StorefrontBagPage({ params }: PageProps<"/d/[slug]/sacola">) {
+/** "Sua sacola": os itens, entrega ou retirada, o pagamento e o envio. */
+export default function StorefrontBagPage({ params, searchParams }: PageProps<"/d/[slug]/sacola">) {
   return (
     <Suspense fallback={<p className="p-6 text-muted-foreground">{t.loading}</p>}>
-      <Bag params={params} />
+      <Bag params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Bag({ params }: Pick<PageProps<"/d/[slug]/sacola">, "params">) {
+/** O endereço que a tela de endereços acabou de salvar (?endereco=), só se tiver a cara de um id. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function Bag({ params, searchParams }: PageProps<"/d/[slug]/sacola">) {
   await connection();
   const { slug } = await params;
+  const { endereco } = await searchParams;
+  const addressId = typeof endereco === "string" && UUID.test(endereco) ? endereco : null;
   const store = await getStorefront(slug);
   if (!store) {
     return (
@@ -35,7 +40,7 @@ async function Bag({ params }: Pick<PageProps<"/d/[slug]/sacola">, "params">) {
   }
   return (
     <StorefrontShell theme={store.brand.theme} primary={store.brand.primary} accent={store.brand.accent}>
-      <BagView slug={slug} storefront={store} />
+      <BagView slug={slug} storefront={store} addressId={addressId} />
     </StorefrontShell>
   );
 }

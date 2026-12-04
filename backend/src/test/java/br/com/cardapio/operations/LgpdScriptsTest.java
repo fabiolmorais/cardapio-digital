@@ -94,13 +94,35 @@ class LgpdScriptsTest {
                 VALUES (?, ?, '11912344321', ?, 'hash', now(), now() + interval '10 minutes')""",
                 UUID.randomUUID(), establishment, name);
         // O endereço de entrega salvo (D2.1), com o pino.
+        UUID address = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO customer_address (id, establishment_id, customer_id, postal_code, street, number,
                                               neighborhood, city, state, latitude, longitude, pin_confirmed_at,
                                               active, created_at, last_used_at)
                 VALUES (?, ?, ?, '01310100', ?, '1000', 'Bela Vista', 'São Paulo', 'SP', -23.56, -46.65, now(),
                         true, now(), now())""",
-                UUID.randomUUID(), establishment, customer, "Rua de " + name);
+                address, establishment, customer, "Rua de " + name);
+        // Um pedido de entrega (D2.2), com a cópia do endereço e o ponto.
+        UUID table = jdbc.queryForObject(
+                "SELECT id FROM dining_table WHERE establishment_id = ? LIMIT 1", UUID.class, establishment);
+        UUID tab = UUID.randomUUID();
+        UUID order = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO tab (id, establishment_id, table_id, status, opened_at, channel, customer_name)
+                VALUES (?, ?, ?, 'OPEN', now(), 'DELIVERY', ?)""", tab, establishment, table, name);
+        jdbc.update("""
+                INSERT INTO customer_order (id, establishment_id, tab_id, table_id, number, status, created_at,
+                                            customer_id)
+                VALUES (?, ?, ?, ?, 1, 'SENT', now(), ?)""", order, establishment, tab, table, customer);
+        jdbc.update("""
+                INSERT INTO delivery_order (id, establishment_id, tab_id, order_id, customer_id, kind, status,
+                                            public_token, payment_method, total_cents, delivery_fee_cents,
+                                            customer_address_id, address_text, address_reference, latitude,
+                                            longitude, distance_m, prep_minutes, placed_at)
+                VALUES (?, ?, ?, ?, ?, 'DELIVERY', 'RECEIVED', ?, 'PIX', 1290, 700, ?, ?, 'portão azul', -23.56,
+                        -46.65, 2300, 30, now())""",
+                UUID.randomUUID(), establishment, tab, order, customer, UUID.randomUUID().toString(), address,
+                "Rua de " + name + ", 1000 - Bela Vista, São Paulo/SP");
         // O WhatsApp (D1.4): o número conectado, a conversa, o link da resposta e a confirmação.
         jdbc.update("""
                 INSERT INTO whatsapp_account (id, establishment_id, phone_number_id, display_phone, connected_at,
@@ -180,8 +202,12 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<List<String>>read(data, "$.equipe[*].nome")).containsExactly("Marina", "Pastel do Carlos");
         assertThat(JsonPath.<List<String>>read(data, "$.mesas[*].mesa")).containsExactly("04", "Balcão");
         assertThat(JsonPath.<List<String>>read(data, "$.mesas[*].tipo")).containsExactly("TABLE", "COUNTER");
-        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cliente")).containsExactly("Cliente de Pastel do Carlos");
-        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cartao")).containsExactly("77");
+        // A comanda do balcão e a do pedido de entrega.
+        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cliente"))
+                .containsExactly("Cliente de Pastel do Carlos", "Cliente Pastel do Carlos");
+        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cartao")).containsExactly("77", null);
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[0].pedidos[*].endereco_entrega"))
+                .containsExactly("Rua de Cliente Pastel do Carlos, 1000 - Bela Vista, São Paulo/SP");
         assertThat(JsonPath.<List<String>>read(data, "$.cardapio[0].produtos[*].nome")).containsExactly("Pastel de queijo");
         assertThat(JsonPath.<String>read(data, "$.assinatura.plano")).isEqualTo("Pro");
         assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente Pastel do Carlos");
@@ -209,12 +235,23 @@ class LgpdScriptsTest {
         assertThat(JsonPath.<List<String>>read(data, "$.equipe[*].nome"))
                 .containsExactly("Pessoa anonimizada", "Pessoa anonimizada");
         assertThat(JsonPath.<String>read(data, "$.assinatura.status")).isEqualTo("CANCELED");
-        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cliente")).containsExactly("Cliente anonimizado");
-        assertThat(JsonPath.<List<Object>>read(data, "$.comandas[*].cartao")).containsExactly((Object) null);
+        assertThat(JsonPath.<List<String>>read(data, "$.comandas[*].cliente"))
+                .containsExactly("Cliente anonimizado", "Cliente anonimizado");
+        assertThat(JsonPath.<List<Object>>read(data, "$.comandas[*].cartao")).containsExactly(null, null);
         assertThat(JsonPath.<List<String>>read(data, "$.clientes[*].nome")).containsExactly("Cliente anonimizado");
         assertThat(JsonPath.<List<Object>>read(data, "$.clientes[*].telefone")).containsExactly((Object) null);
         assertThat(count("customer_session", sakura.slug())).isZero();
         assertThat(count("customer_address", sakura.slug())).isZero();
+        // O pedido de entrega fica, sem o endereço nem o ponto; a taxa continua.
+        assertThat(JsonPath.<List<String>>read(data, "$.clientes[0].pedidos[*].endereco_entrega"))
+                .containsExactly("Endereço anonimizado");
+        assertThat(JsonPath.<List<Object>>read(data, "$.clientes[0].pedidos[*].referencia_entrega"))
+                .containsExactly((Object) null);
+        assertThat(JsonPath.<List<Integer>>read(data, "$.clientes[0].pedidos[*].taxa_entrega_centavos"))
+                .containsExactly(700);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM delivery_order d JOIN establishment e ON e.id = d.establishment_id
+                 WHERE e.slug = ? AND d.latitude IS NOT NULL""", Integer.class, sakura.slug())).isZero();
         assertThat(count("phone_verification", sakura.slug())).isZero();
         assertThat(count("whatsapp_account", sakura.slug())).isZero();
         assertThat(count("whatsapp_conversation", sakura.slug())).isZero();
@@ -230,6 +267,7 @@ class LgpdScriptsTest {
                 .contains("11912344321");
         assertThat(count("customer_session", tanuki.slug())).isOne();
         assertThat(count("customer_address", tanuki.slug())).isOne();
+        assertThat(export(tanuki.slug()).getFirst()).contains("Rua de Cliente Pastel da Ana, 1000");
         assertThat(count("phone_verification", tanuki.slug())).isOne();
         assertThat(count("whatsapp_account", tanuki.slug())).isOne();
         assertThat(count("whatsapp_conversation", tanuki.slug())).isOne();
