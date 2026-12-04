@@ -7,6 +7,8 @@ import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderUseCase;
 import br.com.cardapio.application.port.out.customer.CustomerPort;
 import br.com.cardapio.application.port.out.customer.CustomerSessionPort;
 import br.com.cardapio.application.port.out.customer.PhoneVerificationPort;
+import br.com.cardapio.application.port.out.billing.DeliveryBillingPort;
+import br.com.cardapio.application.service.billing.DeliveryBillingService;
 import br.com.cardapio.application.port.out.delivery.DeliveryOrderPort;
 import br.com.cardapio.application.port.out.delivery.StorefrontPort;
 import br.com.cardapio.application.port.in.delivery.ConfirmPhoneByWhatsAppUseCase;
@@ -1012,6 +1014,14 @@ class UseCaseConfig {
         return new UpdateOrderSettingsService(orderSettingsPort, clock);
     }
 
+    // A cobrança do delivery por pedido aceito (ADR 0017, D2.4): um serviço para os dois casos de uso.
+    @Bean
+    DeliveryBillingService deliveryBillingService(DeliveryBillingPort deliveryBillingPort,
+                                                  SubscriptionPort subscriptionPort,
+                                                  EstablishmentTimeZonePort establishmentTimeZonePort, Clock clock) {
+        return new DeliveryBillingService(deliveryBillingPort, subscriptionPort, establishmentTimeZonePort, clock);
+    }
+
     // Delivery e retirada (ADR 0016)
     @Bean
     GetDeliverySettingsUseCase getDeliverySettingsUseCase(DeliverySettingsPort deliverySettingsPort, Clock clock) {
@@ -1022,9 +1032,10 @@ class UseCaseConfig {
     UpdateDeliverySettingsUseCase updateDeliverySettingsUseCase(DeliverySettingsPort deliverySettingsPort,
                                                                 DeliveryPlacesPort deliveryPlacesPort,
                                                                 RandomTokenGenerator randomTokenGenerator,
+                                                                DeliveryBillingPort deliveryBillingPort,
                                                                 Clock clock) {
         return new UpdateDeliverySettingsService(deliverySettingsPort, deliveryPlacesPort, randomTokenGenerator,
-                clock);
+                deliveryBillingPort, clock);
     }
 
     // O link do delivery e o pedido de retirada (ADR 0016, D1.2)
@@ -1036,10 +1047,11 @@ class UseCaseConfig {
                                               SubscriptionPort subscriptionPort, ProductPort productPort,
                                               PublicMenuBuilder publicMenuBuilder,
                                               WhatsAppAccountPort whatsAppAccountPort,
-                                              DeliveryAreaPort deliveryAreaPort, Clock clock) {
+                                              DeliveryAreaPort deliveryAreaPort,
+                                              DeliveryBillingPort deliveryBillingPort, Clock clock) {
         return new GetStorefrontService(storefrontPort, deliverySettingsPort, brandPort, mediaStoragePort,
                 establishmentTimeZonePort, subscriptionPort, productPort, publicMenuBuilder, whatsAppAccountPort,
-                deliveryAreaPort, clock);
+                deliveryAreaPort, deliveryBillingPort, clock);
     }
 
     // A entrega: a área, as faixas de taxa e os endereços do cliente (ADR 0016, seções 4 e 5; D2.1)
@@ -1154,10 +1166,12 @@ class UseCaseConfig {
                                                         RoutingPort routingPort, ProductPort productPort,
                                                         ProductOptionsPort productOptionsPort, TabPort tabPort,
                                                         OrderPort orderPort, RandomTokenGenerator randomTokenGenerator,
-                                                        EventPublisherPort eventPublisherPort, Clock clock) {
+                                                        EventPublisherPort eventPublisherPort,
+                                                        DeliveryBillingPort deliveryBillingPort, Clock clock) {
         return new PlaceDeliveryOrderService(storefrontPort, deliverySettingsPort, establishmentTimeZonePort,
                 subscriptionPort, customerSessionPort, customerPort, deliveryOrderPort, deliveryPlacesPort,
-                deliveryAreaPort, customerAddressPort, routingPort, productPort, productOptionsPort, tabPort, orderPort, randomTokenGenerator, eventPublisherPort, clock);
+                deliveryAreaPort, customerAddressPort, routingPort, productPort, productOptionsPort, tabPort, orderPort,
+                randomTokenGenerator, eventPublisherPort, deliveryBillingPort, clock);
     }
 
     @Bean

@@ -7,6 +7,7 @@ import br.com.cardapio.domain.shared.model.GeoPoint;
 import br.com.cardapio.domain.shared.model.Money;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -45,7 +46,7 @@ public record DeliveryArea(
         Objects.requireNonNull(updatedAt);
         minimumOrder = minimumOrder == null ? Money.ZERO : minimumOrder;
         payOnDelivery = payOnDelivery == null || payOnDelivery.isEmpty() ? Set.of()
-                : Set.copyOf(EnumSet.copyOf(payOnDelivery));
+                : Collections.unmodifiableSet(EnumSet.copyOf(payOnDelivery));
         if (minimumOrder.cents() > MAX_MINIMUM_ORDER_CENTS) {
             throw new InvalidValueException("O pedido mínimo vai até R$ 1.000,00");
         }

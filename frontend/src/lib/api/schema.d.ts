@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscription/delivery/billing-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Escolhe o dia do fechamento (vale a partir do próximo fechamento) */
+        put: operations["changeDeliveryBillingDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rodizios/{id}": {
         parameters: {
             query?: never;
@@ -2137,6 +2154,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscription/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A cobrança do delivery: o período aberto e a estimativa */
+        get: operations["getDeliveryBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/subscription/delivery/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As faturas fechadas do delivery, da mais recente */
+        get: operations["listDeliveryInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff-menu": {
         parameters: {
             query?: never;
@@ -3412,6 +3463,70 @@ export interface components {
             usage: components["schemas"]["PlanUsage"];
             /** @description O plano escolhido pelo dono, à espera do pagamento; null se não escolheu */
             request: components["schemas"]["PlanRequest"];
+        };
+        /** @description O dia do fechamento da fatura do delivery */
+        BillingDayRequest: {
+            /**
+             * Format: int32
+             * @example 5
+             */
+            day: number;
+        };
+        /**
+         * @description A cobrança do delivery (R$ por pedido aceito, com mínimo por período): o período aberto, a estimativa até
+         *     agora e se há fatura vencida. Valores em centavos.
+         */
+        DeliveryBilling: {
+            /**
+             * Format: int32
+             * @description O dia do fechamento da fatura (1 a 28)
+             */
+            billingDay: number;
+            /**
+             * Format: int32
+             * @description O dia escolhido que vale a partir do próximo fechamento; null sem troca
+             */
+            nextBillingDay: number | null;
+            /**
+             * Format: date-time
+             * @description Início do período aberto; null se o delivery nunca foi ligado
+             */
+            periodStart: string | null;
+            /**
+             * Format: date-time
+             * @description Fechamento do período aberto
+             */
+            periodEnd: string | null;
+            /** @description Está no teste grátis agora: os pedidos até o fim dele não são cobrados */
+            trial: boolean;
+            /** @description A cobrança do período até agora */
+            estimate: components["schemas"]["DeliveryCharge"];
+            /**
+             * Format: int64
+             * @description O preço por pedido aceito, hoje
+             */
+            pricePerOrderCents: number;
+            /**
+             * Format: int64
+             * @description O mínimo de um período inteiro, hoje
+             */
+            minimumCents: number;
+            /** @description Há fatura vencida: o link de delivery não aceita pedidos */
+            overdue: boolean;
+        };
+        /** @description Os pedidos aceitos, o mínimo e o valor (o maior dos dois) */
+        DeliveryCharge: {
+            /** Format: int32 */
+            orders: number;
+            /** Format: int64 */
+            ordersCents: number;
+            /**
+             * Format: int64
+             * @description Zero se o delivery não esteve ligado
+             */
+            minimumCents: number;
+            /** Format: int64 */
+            amountCents: number;
         };
         RodizioRequest: {
             /** @example Rodízio Japonês */
@@ -5681,6 +5796,46 @@ export interface components {
             counterName?: string;
             /** @description No balcão: o número do cartão, se houver */
             counterCard?: string;
+        };
+        /** @description Uma fatura fechada do delivery */
+        DeliveryInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            periodStart: string;
+            /** Format: date-time */
+            periodEnd: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int64 */
+            ordersCents: number;
+            /** Format: int64 */
+            minimumCents: number;
+            /** Format: int64 */
+            amountCents: number;
+            /**
+             * Format: date
+             * @description O vencimento, no calendário do restaurante
+             */
+            dueDate: string;
+            /** Format: date-time */
+            paidAt: string | null;
+            /**
+             * @description OPEN: dentro do vencimento · OVERDUE: vencida · PAID: paga
+             * @enum {string}
+             */
+            status: "OPEN" | "OVERDUE" | "PAID";
+        };
+        PageResponseDeliveryInvoice: {
+            content: components["schemas"]["DeliveryInvoice"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
         };
         PublicMenu: {
             categories: components["schemas"]["PublicMenuCategory"][];
@@ -8213,6 +8368,39 @@ export interface operations {
             };
             /** @description Plano sob consulta (Enterprise) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    changeDeliveryBillingDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BillingDayRequest"];
+            };
+        };
+        responses: {
+            /** @description A cobrança do delivery, com o dia escolhido */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryBilling"];
+                };
+            };
+            /** @description Dia fora de 1 a 28 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -14189,6 +14377,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Subscription"];
+                };
+            };
+        };
+    };
+    getDeliveryBilling: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A cobrança do delivery */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryBilling"];
+                };
+            };
+        };
+    };
+    listDeliveryInvoices: {
+        parameters: {
+            query?: {
+                /** @description Número da página, começando em 0 */
+                page?: number;
+                /** @description Itens por página (1 a 100) */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de faturas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseDeliveryInvoice"];
+                };
+            };
+            /** @description Parâmetros de paginação inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
         };

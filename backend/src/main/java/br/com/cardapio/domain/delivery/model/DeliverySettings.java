@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
@@ -55,7 +56,7 @@ public record DeliverySettings(
         pickupAddress = pickupAddress == null || pickupAddress.isBlank() ? null
                 : pickupAddress.strip().replaceAll("\\s+", " ");
         payOnPickup = payOnPickup == null || payOnPickup.isEmpty() ? Set.of()
-                : Set.copyOf(EnumSet.copyOf(payOnPickup));
+                : Collections.unmodifiableSet(EnumSet.copyOf(payOnPickup));
         hours = hours == null ? List.of() : List.copyOf(hours);
         if (pickupAddress != null && pickupAddress.length() > ADDRESS_MAX) {
             throw new InvalidValueException("O endereço vai até " + ADDRESS_MAX + " letras");

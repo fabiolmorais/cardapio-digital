@@ -39,6 +39,14 @@ class DeliveryAreaTest {
         assertThat(area.feeFor(100)).isEmpty();
     }
 
+    /** Bug: o Set.copyOf não tem ordem fixa, e a API devolvia as formas em ordem diferente a cada JVM. */
+    @Test
+    void thePaymentsOnDeliveryKeepTheOrderOfTheEnum() {
+        DeliveryArea area = DeliveryArea.defaults(SAKURA, NOW).update(true, ORIGIN, List.of(band(2000, 500)),
+                Money.ZERO, new java.util.LinkedHashSet<>(List.of(PaymentMethod.CASH, PaymentMethod.PIX)), NOW);
+        assertThat(area.payOnDelivery()).containsExactly(PaymentMethod.PIX, PaymentMethod.CASH);
+    }
+
     @Test
     void theFeeComesFromTheFirstBandThatReaches() {
         DeliveryArea area = area(true, ORIGIN, List.of(band(5000, 900), band(2000, 500), band(8000, 0)));

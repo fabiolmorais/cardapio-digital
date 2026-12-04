@@ -5,6 +5,7 @@ import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderCommand;
 import br.com.cardapio.application.port.in.delivery.PlaceDeliveryOrderUseCase;
 import br.com.cardapio.application.port.in.delivery.PlacedDeliveryOrder;
 import br.com.cardapio.application.port.out.account.EstablishmentTimeZonePort;
+import br.com.cardapio.application.port.out.billing.DeliveryBillingPort;
 import br.com.cardapio.application.port.out.customer.CustomerAddressPort;
 import br.com.cardapio.application.port.out.customer.CustomerPort;
 import br.com.cardapio.application.port.out.customer.CustomerSessionPort;
@@ -89,6 +90,7 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
     private final OrderPort orders;
     private final RandomTokenGenerator tokens;
     private final EventPublisherPort events;
+    private final DeliveryBillingPort billing;
     private final Clock clock;
 
     public PlaceDeliveryOrderService(StorefrontPort storefronts, DeliverySettingsPort settings,
@@ -98,7 +100,7 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
                                      DeliveryAreaPort areas, CustomerAddressPort addresses, RoutingPort routing,
                                      ProductPort products, ProductOptionsPort productOptions, TabPort tabs,
                                      OrderPort orders, RandomTokenGenerator tokens, EventPublisherPort events,
-                                     Clock clock) {
+                                     DeliveryBillingPort billing, Clock clock) {
         this.storefronts = storefronts;
         this.settings = settings;
         this.timeZones = timeZones;
@@ -116,6 +118,7 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
         this.orders = orders;
         this.tokens = tokens;
         this.events = events;
+        this.billing = billing;
         this.clock = clock;
     }
 
@@ -126,7 +129,9 @@ public class PlaceDeliveryOrderService implements PlaceDeliveryOrderUseCase {
         Storefronts.Resolved found = Storefronts.resolve(storefronts, settings, command.slug());
         EstablishmentId establishmentId = found.establishmentId();
         DeliverySettings rules = found.settings();
-        if (!rules.acceptsOrdersAt(LocalDateTime.ofInstant(now, timeZones.timeZoneOf(establishmentId)))) {
+        LocalDateTime local = LocalDateTime.ofInstant(now, timeZones.timeZoneOf(establishmentId));
+        // Fatura do delivery vencida (ADR 0017): o link fica fechado até o pagamento.
+        if (!rules.acceptsOrdersAt(local) || billing.hasOverdueInvoice(establishmentId, local.toLocalDate())) {
             throw new DeliveryClosedException();
         }
         PlanAllowances.requireServing(subscriptions, establishmentId, now);
