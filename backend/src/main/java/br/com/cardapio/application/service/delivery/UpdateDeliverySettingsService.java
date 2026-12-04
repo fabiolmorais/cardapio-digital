@@ -47,7 +47,9 @@ public class UpdateDeliverySettingsService implements UpdateDeliverySettingsUseC
         DeliverySettings current = settings.find(command.establishmentId())
                 .orElseGet(() -> DeliverySettings.defaults(command.establishmentId(), now));
         DeliverySettings updated = current.update(command.enabled(), command.pickupAddress(), command.prepMinutes(),
-                command.payOnPickup(), command.autoAccept(), command.payOnPickupKnownOnly(), command.hours(), now);
+                command.payOnPickup(), command.autoAccept(), command.payOnPickupKnownOnly(),
+                command.courierAssembles() == null ? current.courierAssembles() : command.courierAssembles(),
+                command.hours(), now);
         settings.save(updated);
         if (updated.enabled()) {
             ensurePlaces(command.establishmentId(), now);

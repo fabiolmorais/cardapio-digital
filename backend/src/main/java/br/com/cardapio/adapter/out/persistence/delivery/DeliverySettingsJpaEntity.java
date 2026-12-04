@@ -43,6 +43,9 @@ class DeliverySettingsJpaEntity extends EstablishmentScopedEntity {
     @Column(name = "pay_on_pickup_known_only", nullable = false)
     private boolean payOnPickupKnownOnly;
 
+    @Column(name = "courier_assembles", nullable = false)
+    private boolean courierAssembles;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -51,7 +54,7 @@ class DeliverySettingsJpaEntity extends EstablishmentScopedEntity {
 
     DeliverySettingsJpaEntity(UUID id, UUID establishmentId, boolean enabled, boolean paused, String pickupAddress,
                               int prepMinutes, boolean payPix, boolean payCard, boolean payCash, boolean autoAccept,
-                              boolean payOnPickupKnownOnly, Instant updatedAt) {
+                              boolean payOnPickupKnownOnly, boolean courierAssembles, Instant updatedAt) {
         super(establishmentId);
         this.id = id;
         this.enabled = enabled;
@@ -63,6 +66,7 @@ class DeliverySettingsJpaEntity extends EstablishmentScopedEntity {
         this.payCash = payCash;
         this.autoAccept = autoAccept;
         this.payOnPickupKnownOnly = payOnPickupKnownOnly;
+        this.courierAssembles = courierAssembles;
         this.updatedAt = updatedAt;
     }
 
@@ -76,5 +80,6 @@ class DeliverySettingsJpaEntity extends EstablishmentScopedEntity {
     boolean isPayCash() { return payCash; }
     boolean isAutoAccept() { return autoAccept; }
     boolean isPayOnPickupKnownOnly() { return payOnPickupKnownOnly; }
+    boolean isCourierAssembles() { return courierAssembles; }
     Instant getUpdatedAt() { return updatedAt; }
 }

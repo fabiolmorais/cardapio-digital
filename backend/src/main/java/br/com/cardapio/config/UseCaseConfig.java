@@ -34,6 +34,9 @@ import br.com.cardapio.application.port.in.delivery.UpdateDeliverySettingsUseCas
 import br.com.cardapio.application.port.out.delivery.DeliveryPlacesPort;
 import br.com.cardapio.application.port.out.delivery.DeliverySettingsPort;
 import br.com.cardapio.application.port.out.delivery.DeliveryTripPort;
+import br.com.cardapio.application.port.out.account.LoadMembershipPort;
+import br.com.cardapio.application.port.in.delivery.CourierDeliveriesUseCase;
+import br.com.cardapio.application.service.delivery.CourierDeliveriesService;
 import br.com.cardapio.application.service.delivery.GetDeliverySettingsService;
 import br.com.cardapio.application.service.delivery.UpdateDeliverySettingsService;
 import br.com.cardapio.application.port.in.delivery.CustomerAddressesUseCase;
@@ -1194,6 +1197,17 @@ class UseCaseConfig {
                                                             EventPublisherPort eventPublisherPort, Clock clock) {
         return new ManageDeliveryOrdersService(deliveryOrderPort, orderPort, tabPort, deliverySettingsPort,
                 deliveryTripPort, teamMemberPort, establishmentTimeZonePort, eventPublisherPort, clock);
+    }
+
+    /** O app do entregador (D3.3): usa a viagem e o "Entregue" do painel, sempre como o entregador logado. */
+    @Bean
+    CourierDeliveriesUseCase courierDeliveriesUseCase(LoadMembershipPort loadMembershipPort,
+                                                      DeliveryTripPort deliveryTripPort,
+                                                      DeliveryOrderPort deliveryOrderPort, OrderPort orderPort,
+                                                      DeliverySettingsPort deliverySettingsPort,
+                                                      ManageDeliveryOrdersService manageDeliveryOrdersService) {
+        return new CourierDeliveriesService(loadMembershipPort, deliveryTripPort, deliveryOrderPort, orderPort,
+                deliverySettingsPort, manageDeliveryOrdersService, manageDeliveryOrdersService);
     }
 
     @Bean

@@ -27,6 +27,7 @@ import java.util.Set;
  * @param payOnPickup         as formas de pagamento aceitas na retirada; pelo menos uma para ligar
  * @param autoAccept          o pedido vai direto para a cozinha, com o tempo padrão
  * @param payOnPickupKnownOnly pagar na retirada só quem já recebeu um pedido (contra trote)
+ * @param courierAssembles    o entregador monta a própria viagem pelo celular (desligado: só a equipe, no painel)
  * @param hours               os horários da semana; sem horário, o delivery não abre
  */
 public record DeliverySettings(
@@ -39,6 +40,7 @@ public record DeliverySettings(
         Set<PaymentMethod> payOnPickup,
         boolean autoAccept,
         boolean payOnPickupKnownOnly,
+        boolean courierAssembles,
         List<DeliveryHours> hours,
         Instant updatedAt
 ) {
@@ -87,20 +89,28 @@ public record DeliverySettings(
     /** Os padrões de um restaurante que ainda não mexeu: desligado, 30 min, as três formas de pagamento. */
     public static DeliverySettings defaults(EstablishmentId establishmentId, Instant now) {
         return new DeliverySettings(DeliverySettingsId.newId(), establishmentId, false, false, null,
-                DEFAULT_PREP_MINUTES, EnumSet.allOf(PaymentMethod.class), false, false, List.of(), now);
+                DEFAULT_PREP_MINUTES, EnumSet.allOf(PaymentMethod.class), false, false, false, List.of(), now);
     }
 
     public DeliverySettings update(boolean newEnabled, String newPickupAddress, int newPrepMinutes,
                                    Set<PaymentMethod> newPayOnPickup, boolean newAutoAccept,
                                    boolean newPayOnPickupKnownOnly, List<DeliveryHours> newHours, Instant now) {
+        return update(newEnabled, newPickupAddress, newPrepMinutes, newPayOnPickup, newAutoAccept,
+                newPayOnPickupKnownOnly, courierAssembles, newHours, now);
+    }
+
+    public DeliverySettings update(boolean newEnabled, String newPickupAddress, int newPrepMinutes,
+                                   Set<PaymentMethod> newPayOnPickup, boolean newAutoAccept,
+                                   boolean newPayOnPickupKnownOnly, boolean newCourierAssembles,
+                                   List<DeliveryHours> newHours, Instant now) {
         return new DeliverySettings(id, establishmentId, newEnabled, paused, newPickupAddress, newPrepMinutes,
-                newPayOnPickup, newAutoAccept, newPayOnPickupKnownOnly, newHours, now);
+                newPayOnPickup, newAutoAccept, newPayOnPickupKnownOnly, newCourierAssembles, newHours, now);
     }
 
     /** Pausa ou volta a aceitar pedidos novos, sem mexer no resto. */
     public DeliverySettings withPaused(boolean newPaused, Instant now) {
         return new DeliverySettings(id, establishmentId, enabled, newPaused, pickupAddress, prepMinutes, payOnPickup,
-                autoAccept, payOnPickupKnownOnly, hours, now);
+                autoAccept, payOnPickupKnownOnly, courierAssembles, hours, now);
     }
 
     /** Aceita pedido agora: ligado, sem pausa e dentro de um horário (no relógio do restaurante). */

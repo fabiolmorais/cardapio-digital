@@ -29,6 +29,8 @@ record DeliverySettingsRequest(
         boolean autoAccept,
         @Schema(requiredMode = REQUIRED, description = "Pagar na retirada só quem já recebeu um pedido")
         boolean payOnPickupKnownOnly,
+        @Schema(description = "O entregador monta a própria viagem pelo celular; sem o campo, fica como está")
+        Boolean courierAssembles,
         @Schema(requiredMode = REQUIRED, description = "Os horários da semana, no relógio do restaurante")
         @NotNull @Size(max = 21) List<@Valid Hours> hours
 ) {

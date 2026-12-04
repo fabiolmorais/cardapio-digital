@@ -32,7 +32,7 @@ class DeliveryOrderTest {
     private static final Instant NOW = Instant.parse("2026-12-03T22:00:00Z");
     private final EstablishmentId sakura = EstablishmentId.newId();
     private final DeliverySettings settings = new DeliverySettings(DeliverySettingsId.newId(), sakura, true, false,
-            "Rua das Flores, 120", 25, Set.of(PaymentMethod.PIX, PaymentMethod.CASH), false, false, List.of(), NOW);
+            "Rua das Flores, 120", 25, Set.of(PaymentMethod.PIX, PaymentMethod.CASH), false, false, false, List.of(), NOW);
 
     private DeliveryOrder pickup(PaymentMethod payment, Money changeFor) {
         return DeliveryOrder.placePickup(sakura, TabId.newId(), OrderId.newId(), CustomerId.newId(), "token",

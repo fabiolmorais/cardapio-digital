@@ -74,6 +74,12 @@ Também pesou o custo. Cada pedido de delivery gasta com serviços de fora: mens
   - o entregador fica em uma viagem por vez (índice único parcial sobre as viagens na rua): o que está na rua aparece no painel com a hora da saída, mas só sai de novo quando a viagem dele terminar. O desenho mostrava "volta ~20:35"; a previsão da volta depende das rotas, e fica para a D4;
   - a coluna "Na rua" mostra cada viagem com as paradas na ordem; a entrega continua marcada pela equipe ("Entregue", em cada parada) até o app do entregador (D3.3). A entrega da última parada termina a viagem, com a viagem travada durante a conferência, para que duas entregas ao mesmo tempo não deixem a viagem aberta;
   - "Saiu para entrega" de um pedido só continua valendo (o restaurante sem entregador cadastrado, ou o motoboy de aplicativo); esse pedido vai para "Na rua" sem viagem.
+- **Na D3.3 (04/12/2026):**
+  - o app do entregador (`/entregador/inicio`) mostra a viagem dele na rua: as paradas na ordem, a próxima em destaque, com o endereço, a referência, o que receber, "Abrir no mapa" (o pino do pedido no Google Maps) e "Ligar". Os endpoints ficam em `/api/v1/courier/...`, só para o papel `COURIER`, e o entregador é sempre o vínculo de quem está logado: a parada de outro entregador não existe para ele (404);
+  - "Entregue" usa o mesmo passo do painel (a comanda fecha com a taxa e o cliente é avisado) e pede confirmação, com o valor e a forma de pagamento. O desenho tinha "Desfazer"; ele ficou de fora, porque a entrega já fechou a comanda e avisou o cliente. Um engano se corrige com o gerente;
+  - a tela fica acesa durante a viagem (Screen Wake Lock, pedido de novo quando a página volta a aparecer). O entregador não recebe o tempo real da equipe: a tela confere as entregas a cada 15 segundos e ao voltar para ela;
+  - a opção "O entregador monta a viagem pelo celular" (`delivery_settings.courier_assembles`) vem desligada. Ligada, o entregador sem viagem vê os pedidos de entrega prontos, do mais antigo, e sai com os que escolher, na ordem da lista; a viagem é a mesma da D3.2, com ele como quem montou;
+  - a lista de restaurantes do celular continua sem o resumo de cada um ("Viagem em andamento", "2 prontos") do desenho 16.1: ela é lida antes do PIN, só com o cookie do vínculo, e mostrar as entregas ali seria mostrá-las sem login.
 
 ### 3. O cliente se identifica pelo telefone
 

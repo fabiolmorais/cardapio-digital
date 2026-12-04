@@ -1622,6 +1622,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courier/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O entregador sai com os pedidos que escolheu (se o restaurante deixa) */
+        post: operations["assembleCourierTrip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courier/stops/{id}/deliver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Entregue": a parada termina, a comanda fecha e o cliente é avisado */
+        post: operations["deliverCourierStop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/counter-tabs": {
         parameters: {
             query?: never;
@@ -3008,6 +3042,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courier/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A viagem do entregador logado, ou os prontos que ele pode levar */
+        get: operations["getCourierDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/counter-tabs/{id}/staff-order": {
         parameters: {
             query?: never;
@@ -4378,6 +4429,8 @@ export interface components {
             autoAccept: boolean;
             /** @description Pagar na retirada só quem já recebeu um pedido */
             payOnPickupKnownOnly: boolean;
+            /** @description O entregador monta a própria viagem pelo celular; sem o campo, fica como está */
+            courierAssembles?: boolean;
             /** @description Os horários da semana, no relógio do restaurante */
             hours: components["schemas"]["DeliveryHours"][];
         };
@@ -4392,6 +4445,8 @@ export interface components {
             payOnPickup: ("PIX" | "CARD" | "CASH")[];
             autoAccept: boolean;
             payOnPickupKnownOnly: boolean;
+            /** @description O entregador monta a própria viagem pelo celular */
+            courierAssembles: boolean;
             hours: components["schemas"]["DeliveryHours"][];
         };
         PauseDeliveryRequest: {
@@ -5539,6 +5594,14 @@ export interface components {
              * @example 30
              */
             prepMinutes: number;
+        };
+        CourierAssembleRequest: {
+            /** @description Os pedidos, na ordem das paradas */
+            stops: string[];
+        };
+        CourierTripCreated: {
+            /** Format: uuid */
+            id: string;
         };
         OpenCounterTabRequest: {
             /**
@@ -8142,6 +8205,93 @@ export interface components {
              * @description Quando foi entregue
              */
             finishedAt?: string;
+        };
+        /** @description A viagem do entregador ou, sem viagem, os prontos que ele pode levar */
+        CourierDeliveries: {
+            /** @description A viagem dele na rua; null se está no restaurante */
+            trip?: components["schemas"]["CourierTrip"];
+            /** @description O restaurante deixa o entregador montar a viagem */
+            canAssemble: boolean;
+            /** @description Os pedidos prontos, do mais antigo; vazio com viagem */
+            ready: components["schemas"]["CourierReadyOrder"][];
+        };
+        CourierReadyOrder: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int32
+             * @example 41
+             */
+            number: number;
+            /** @example Rafael */
+            customerName: string;
+            address: string;
+            /**
+             * Format: int32
+             * @example 2100
+             */
+            distanceMeters: number;
+            /** Format: date-time */
+            readyAt?: string;
+        };
+        CourierTrip: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            dispatchedAt: string;
+            /** @description As paradas, na ordem */
+            stops: components["schemas"]["CourierTripStop"][];
+        };
+        /** @description Uma parada. A entregue vem só com a hora; preços em centavos */
+        CourierTripStop: {
+            /**
+             * Format: uuid
+             * @description O pedido de delivery
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @example 21
+             */
+            number: number;
+            /** @example Ana */
+            customerName: string;
+            /** @enum {string} */
+            status: "RECEIVED" | "ACCEPTED" | "READY" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PICKED_UP" | "REFUSED" | "CANCELED";
+            /**
+             * Format: date-time
+             * @description Quando foi entregue
+             */
+            finishedAt?: string;
+            /**
+             * @description O celular, só números, para ligar
+             * @example 11987654321
+             */
+            customerPhone?: string;
+            /** @example Avenida Paulista, 1000, apto 31 - Bela Vista, São Paulo/SP */
+            address?: string;
+            /** @example Portão azul */
+            reference?: string;
+            /**
+             * Format: double
+             * @description O pino, para abrir no mapa
+             */
+            latitude?: number;
+            /** Format: double */
+            longitude?: number;
+            /** @enum {string} */
+            payment?: "PIX" | "CARD" | "CASH";
+            /**
+             * Format: int64
+             * @example 10000
+             */
+            changeForCents?: number;
+            /**
+             * Format: int64
+             * @description O que cobrar: os itens mais a taxa
+             * @example 5680
+             */
+            totalCents: number;
         };
         PageResponseStaffCall: {
             content: components["schemas"]["StaffCall"][];
@@ -13171,6 +13321,86 @@ export interface operations {
             };
         };
     };
+    assembleCourierTrip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourierAssembleRequest"];
+            };
+        };
+        responses: {
+            /** @description A viagem saiu */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierTripCreated"];
+                };
+            };
+            /** @description Um dos pedidos não é deste restaurante */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A opção está desligada, ele já está na rua, ou um pedido não está mais pronto */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    deliverCourierStop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entregue */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não é uma parada da viagem dele */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Já foi entregue */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     listCounterTabs: {
         parameters: {
             query: {
@@ -16471,6 +16701,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryBoard"];
+                };
+            };
+        };
+    };
+    getCourierDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description As entregas dele */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourierDeliveries"];
                 };
             };
         };
