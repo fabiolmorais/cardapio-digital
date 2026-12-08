@@ -85,7 +85,7 @@ jobs:
         shard: [1, 2]
     # Imagem oficial do Playwright: já traz o Chromium e as bibliotecas do sistema, sem apt no CI.
     # A versão precisa ser a mesma do @playwright/test no frontend/package.json.
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     services:
       postgres:
         image: postgres:17-alpine
