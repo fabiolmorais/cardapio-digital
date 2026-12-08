@@ -4,22 +4,24 @@
   sempre que possível, de validade (until): depois da data o alerta volta sozinho.
 -->
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
-    <suppress until="2026-12-31Z">
+    <suppress until="2027-01-31Z">
         <notes><![CDATA[
-        DOMPurify 3.4.16 embutido no Swagger UI 5.34.0 (org.webjars:swagger-ui, via springdoc 3.2.0).
-        CVE-2026-116802/116803/116804: XSS em modos específicos do DOMPurify, corrigidos na 3.4.17.
-        Em 29/10/2026 ainda não havia Swagger UI nem springdoc com a 3.4.17.
+        DOMPurify 3.4.17 embutido no Swagger UI 5.35.1 (org.webjars:swagger-ui, via springdoc 3.2.1).
+        CVE-2026-144292 (corrigida na 3.5.0) e CVE-2026-140391 (corrigida na 3.4.18): driblam o modo
+        SAFE_FOR_TEMPLATES com elementos form aninhados, e o ataque só funciona quando um motor de
+        template (Vue, AngularJS) relê o HTML limpo. Em 08/12/2026 nenhum Swagger UI trazia a 3.5.0
+        (o 5.36.0, o mais novo, ainda traz a 3.4.17).
 
-        Risco baixo: o DOMPurify só limpa o texto da nossa própria documentação da API (conteúdo
-        nosso, não do usuário), e o Swagger UI é ferramenta de desenvolvimento: roda no local e no
-        staging, e fica desligado em produção (OPENAPI_ENABLED=false, ver roadmap, Etapa 15).
+        Não se aplica ao Swagger UI: ele chama sanitize sem SAFE_FOR_TEMPLATES, com
+        FORBID_TAGS ["style", "form"], e é feito em React (sem template que avalie {{...}}). Além
+        disso, só limpa o texto da nossa própria documentação da API, e o Swagger UI fica desligado
+        em produção (OPENAPI_ENABLED=false).
 
-        Ao vencer: atualizar springdoc/swagger-ui para uma versão com DOMPurify >= 3.4.17 e apagar
+        Ao vencer: atualizar springdoc/swagger-ui para uma versão com DOMPurify >= 3.5.0 e apagar
         esta supressão.
         ]]></notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.16$</packageUrl>
-        <cve>CVE-2026-116802</cve>
-        <cve>CVE-2026-116803</cve>
-        <cve>CVE-2026-116804</cve>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+        <cve>CVE-2026-144292</cve>
+        <cve>CVE-2026-140391</cve>
     </suppress>
 </suppressions>
