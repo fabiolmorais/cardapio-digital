@@ -14,6 +14,7 @@ import {
   PlansHeading,
 } from "@/features/landing/landing-sections";
 import { PlanList } from "@/features/plans/plan-list";
+import { PlanListFallback } from "@/features/plans/plan-list-fallback";
 import { messages } from "@/messages/pt-BR";
 
 export const metadata: Metadata = {
@@ -32,14 +33,7 @@ export default function HomePage() {
         <LandingFeatures />
         <LandingPerks />
         <LandingPlans>
-          <Suspense
-            fallback={
-              <>
-                <PlansHeading />
-                <p className="mt-10 text-muted-foreground">{messages.home.plansLoading}</p>
-              </>
-            }
-          >
+          <Suspense fallback={<PlanListFallback heading={<PlansHeading />} />}>
             <PlanList heading={<PlansHeading />} />
           </Suspense>
         </LandingPlans>
