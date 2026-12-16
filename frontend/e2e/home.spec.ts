@@ -5,21 +5,6 @@ function feature(plan: Locator, label: string, included: boolean) {
   return plan.locator(`li[data-included="${included}"]`).filter({ hasText: label });
 }
 
-/**
- * O título está na tela, pela posição real. O toBeInViewport usa o IntersectionObserver, que no
- * Pixel 7 emulado com a janela de computador (1280 px) erra a posição nas páginas longas.
- */
-async function expectOnScreen(heading: Locator) {
-  await expect
-    .poll(() =>
-      heading.evaluate((el) => {
-        const { top, bottom } = el.getBoundingClientRect();
-        return top >= 0 && bottom <= window.innerHeight;
-      }),
-    )
-    .toBe(true);
-}
-
 test("a página inicial apresenta o OhChefe e mostra os planos vindos da API", async ({ page }) => {
   await page.goto("/");
 
@@ -93,11 +78,11 @@ test("depois de usar os links das seções, voltar do cadastro mostra a página 
   await page.goto("/");
   await page.getByRole("navigation", { name: "Seções" }).getByRole("link", { name: "Perguntas" }).click();
   await expect(page).toHaveURL(/#perguntas$/);
-  await expectOnScreen(page.getByRole("heading", { name: "Ficou alguma dúvida?" }));
+  await expect(page.getByRole("heading", { name: "Ficou alguma dúvida?" })).toBeInViewport();
   // Um segundo link de seção, já com uma âncora no endereço, troca a âncora (sem acumular).
   await page.getByRole("navigation", { name: "Seções" }).getByRole("link", { name: "Planos" }).click();
   await expect(page).toHaveURL(/\/#planos$/);
-  await expectOnScreen(page.getByRole("heading", { name: "Comece grátis. Escolha depois." }));
+  await expect(page.getByRole("heading", { name: "Comece grátis. Escolha depois." })).toBeInViewport();
   await page.getByRole("navigation", { name: "Seções" }).getByRole("link", { name: "Perguntas" }).click();
   await expect(page).toHaveURL(/\/#perguntas$/);
   await page.getByRole("banner").getByRole("link", { name: "Testar grátis" }).click();
@@ -118,7 +103,7 @@ test("o logo leva à página inicial, da própria página e das telas de acesso"
   // Aberta já numa âncora: o link de outra seção troca a âncora, sem acumular (/#perguntas#planos).
   await page.getByRole("navigation", { name: "Seções" }).getByRole("link", { name: "Planos" }).click();
   await expect(page).toHaveURL(/\/#planos$/);
-  await expectOnScreen(page.getByRole("heading", { name: "Comece grátis. Escolha depois." }));
+  await expect(page.getByRole("heading", { name: "Comece grátis. Escolha depois." })).toBeInViewport();
   // E o logo volta ao topo, com o endereço limpo.
   await page.getByRole("banner").getByRole("link", { name: "OhChefe, início" }).click();
   await expect(page).toHaveURL(/\/$/);
