@@ -46,6 +46,14 @@ jobs:
             ~/.m2/repository
           key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
           restore-keys: maven-${{ runner.os }}-
+      # Login no Docker Hub: o Testcontainers baixa o Ryuk, o Postgres e o S3Mock de lá. Sem login, o
+      # limite é o do IP compartilhado do runner, e o Docker Hub recusava com 429 (16/12/2026).
+      # Token só de leitura; nos PRs do Dependabot vem do cofre de segredos do Dependabot.
+      - name: Login no Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Build, testes (Testcontainers) e ArchUnit
         run: ./mvnw -B verify
 
@@ -89,6 +97,10 @@ jobs:
     services:
       postgres:
         image: postgres:17-alpine
+        # Com login no Docker Hub, para não cair no limite do IP compartilhado (ver o job backend).
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_DB: cardapio
           POSTGRES_USER: ci
@@ -100,6 +112,10 @@ jobs:
       # Faz o papel do R2 (fotos): fala a API S3, sem chave de verdade.
       s3mock:
         image: adobe/s3mock:4.11.0
+        # Com login no Docker Hub, para não cair no limite do IP compartilhado (ver o job backend).
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: cardapio-e2e
     env:
