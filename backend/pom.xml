@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>br.com.cardapio</groupId>
@@ -15,10 +15,10 @@
 	<description>API do cardápio digital e atendimento por mesa</description>
 	<properties>
 		<java.version>25</java.version>
-		<springdoc.version>3.2.1</springdoc.version>
+		<springdoc.version>3.3.1</springdoc.version>
 		<archunit.version>1.5.1</archunit.version>
-		<sentry.version>8.68.0</sentry.version>
-		<awssdk.version>2.60.3</awssdk.version>
+		<sentry.version>8.69.1</sentry.version>
+		<awssdk.version>2.61.7</awssdk.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -83,13 +83,13 @@
 		<dependency>
 			<groupId>com.google.zxing</groupId>
 			<artifactId>core</artifactId>
-			<version>3.5.4</version>
+			<version>3.6.0</version>
 		</dependency>
 		<!-- Display das mesas em PDF (Guia 8), com as fontes embutidas (não depende de fontes do sistema). -->
 		<dependency>
 			<groupId>com.github.librepdf</groupId>
 			<artifactId>openpdf</artifactId>
-			<version>4.0.0</version>
+			<version>4.0.1</version>
 		</dependency>
 		<!-- Fotos: API S3, que o Cloudflare R2 fala (e o S3Mock dos testes também). -->
 		<dependency>
